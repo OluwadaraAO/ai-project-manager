@@ -44,10 +44,13 @@ the chat, what it's waiting on, and a link back to the dashboard. Nothing while 
 
 ## 2. Install (once)
 **Fork it first, then clone your fork.** On GitHub, click **Fork** (top-right) to get your
-own copy — your changes stay yours, and your secrets never travel with it. Then:
+own copy — your changes stay yours, and your secrets never travel with it. Then pick where
+it should live (clone lands in whatever folder your terminal is in), e.g. `cd ~/Desktop`:
 ```
+cd ~/Desktop                 # or wherever you want it — this is the parent folder
 git clone https://github.com/<your-username>/ai-project-manager.git
 cd ai-project-manager
+pwd                          # prints the full path so you know where it is (Windows: cd)
 ```
 (Just want to run it and never change it? You can clone this repo directly instead.)
 
