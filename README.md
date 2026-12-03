@@ -43,43 +43,51 @@ the chat, what it's waiting on, and a link back to the dashboard. Nothing while 
 - That's it — no `pip install`, no accounts, nothing leaves your machine.
 
 ## 2. Install (once)
-**Fork it first, then clone your fork.** On GitHub, click **Fork** (top-right) to get your
-own copy — your changes stay yours, and your secrets never travel with it. Then pick where
-it should live (clone lands in whatever folder your terminal is in), e.g. `cd ~/Desktop`:
+Three steps: get the code, run setup, start the dashboard.
+
+### Step 1 — Get the code
+On GitHub, click **Fork** (top-right) to get your own copy. (Just want to run it, never
+change it? Skip the fork and clone this repo directly.) Then clone it to wherever you want
+it to live — a clone lands in whatever folder your terminal is in, so `cd` there first:
 ```
-cd ~/Desktop                 # or wherever you want it — this is the parent folder
+cd ~/Desktop                 # or wherever — this becomes the parent folder
 git clone https://github.com/<your-username>/ai-project-manager.git
 cd ai-project-manager
-pwd                          # prints the full path so you know where it is (Windows: cd)
+pwd                          # prints the full path, so you know where it went (Windows: cd)
 ```
-(Just want to run it and never change it? You can clone this repo directly instead.)
 
-Run the setup — **no typing needed**:
-- **Windows:** double-click **`setup.bat`**
-- **macOS:** double-click **`setup.command`** (Linux: `./setup.command`)
+### Step 2 — Run setup
+Double-click the installer — **no typing needed**:
+- **Windows:** `setup.bat`
+- **macOS:** `setup.command`  (Linux: `./setup.command`)
 
-It installs the core and then *offers* to walk you through the optional Trello and Teams
-add-ons. Prefer to do it by hand? `py install.py` does just the core.
+It sets up the core, then *offers* to walk you through the optional Trello and Teams add-ons.
+That's it — jump to Step 3.
 
-**Done this before (forked or re-cloned)?** Your `secrets.env` (Trello) and
-`teams_webhook.txt` (Teams) are git-ignored, so a new clone won't have them — you **don't
-redo the keys**. Just drop your saved copies back in and test: see
-[§5 "Already set up before"](#5-optional-trello-autonomous-loop) for Trello and
-[§4](#4-optional-teams-alerts-when-an-agent-is-blocked) for Teams.
+*Prefer the command line?* `py install.py` does just the core (same thing, no prompts).
+*Prefer to be guided by AI?* Open Claude Code in the folder and type `/setup`. Neither is
+required, and in every case your Trello/Teams keys are typed into local scripts, never a chat.
 
-**Optional — AI setup (you don't need it).** Everything above works without AI. If you'd
-*rather* be walked through it, open Claude Code in the folder and type **`/setup`** — it
-does the same install and verifies it worked. Even then, your Trello token / Teams URL are
-entered by local scripts, never typed into the chat.
+### Step 3 — Start the dashboard
+See [§3](#3-run-the-dashboard) — run `py dashboard/server.py` (or the desktop icon) and open
+http://127.0.0.1:8787. Capture begins on your **next** Claude Code session (hooks load at
+startup).
 
-The core install (`install.py`) does three things for **your** machine:
-- registers the capture hook in your `~/.claude/settings.json` (merged — it backs up a
-  `.bak` and leaves your other settings alone),
-- installs the `/plan` and `/work-board` commands into `~/.claude/commands/`,
-- (Windows) puts an **AI Project Manager** shortcut — with its own icon — on your Desktop.
+---
 
-Re-run it any time; it's idempotent. Undo everything with `py install.py --uninstall`.
-Hooks only load when Claude Code **starts**, so capture begins on your next session.
+**What setup actually did** (`install.py`, for your machine only):
+- registered the capture hook in `~/.claude/settings.json` (merged in — backs up a `.bak`,
+  leaves your other settings alone),
+- installed the `/plan` and `/work-board` commands into `~/.claude/commands/`,
+- (Windows) put an **AI Project Manager** icon on your Desktop.
+
+Re-run it any time — it's idempotent. Undo everything with `py install.py --uninstall`.
+
+**Already set this up before (forked or re-cloned)?** Your keys live in git-ignored files
+(`loop/secrets.env`, `dashboard/teams_webhook.txt`), so a fresh clone won't have them — but
+you **don't redo the keys**. Drop your saved copies back in and test: see
+[§5](#5-optional-trello-autonomous-loop) for Trello, [§4](#4-optional-teams-alerts-when-an-agent-is-blocked)
+for Teams.
 
 ## 3. Run the dashboard
 ```
