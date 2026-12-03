@@ -43,10 +43,14 @@ the chat, what it's waiting on, and a link back to the dashboard. Nothing while 
 - That's it — no `pip install`, no accounts, nothing leaves your machine.
 
 ## 2. Install (once)
+**Fork it first, then clone your fork.** On GitHub, click **Fork** (top-right) to get your
+own copy — your changes stay yours, and your secrets never travel with it. Then:
 ```
-git clone https://github.com/OluwadaraAO/ai-project-manager.git
+git clone https://github.com/<your-username>/ai-project-manager.git
 cd ai-project-manager
 ```
+(Just want to run it and never change it? You can clone this repo directly instead.)
+
 Run the setup — **no typing needed**:
 - **Windows:** double-click **`setup.bat`**
 - **macOS:** double-click **`setup.command`** (Linux: `./setup.command`)
