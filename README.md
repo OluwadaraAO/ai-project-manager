@@ -9,46 +9,119 @@ machine and built on Python's standard library (no pip installs):
 - **Trello loop** — turn a goal into an approved Trello board, then let an agent work the
   cards on its own, inside scope and behind safety gates.
 
-## Install
+Everything below is the full setup. The dashboard works on its own; Teams, Trello and the
+plain-English "Explain" button are each optional add-ons you turn on only if you want them.
 
+---
+
+## 1. Requirements
+- **Python 3.9+** on your PATH (`py` on Windows, `python3` on macOS/Linux).
+- **Claude Code** (the thing whose agents you want to watch).
+- That's it — no `pip install`, no accounts, nothing leaves your machine.
+
+## 2. Install (once)
 ```
+git clone https://github.com/OluwadaraAO/ai-project-manager.git
+cd ai-project-manager
 py install.py
 ```
+`install.py` does three things for **your** machine:
+- registers the capture hook in your `~/.claude/settings.json` (merged — it backs up a
+  `.bak` and leaves your other settings alone),
+- installs the `/plan` and `/work-board` commands into `~/.claude/commands/`,
+- (Windows) drops an **Open Dashboard** launcher on your Desktop.
 
-This registers the capture hook in your `~/.claude/settings.json` (merged, with a `.bak`;
-your other settings are untouched) and installs the `/plan` and `/work-board` commands. Re-run
-it any time — it's idempotent. Remove everything with `py install.py --uninstall`.
+Re-run it any time; it's idempotent. Undo everything with `py install.py --uninstall`.
 
-## Use
-
-**Dashboard** — start it and open the page:
+## 3. Run the dashboard
 ```
 py dashboard/server.py        # then open http://127.0.0.1:8787
 ```
-(On Windows, `install.py` also drops an "Open Dashboard" launcher on your Desktop.)
-Use Claude Code as normal; activity appears within a couple of seconds. Nothing is uploaded.
+(Or double-click the **Open Dashboard** desktop shortcut on Windows.) Now use Claude Code as
+normal — each agent's steps appear within a couple of seconds. Nothing is uploaded.
 
-**Teams alert** (optional) — put your incoming-webhook URL in `dashboard/teams_webhook.txt`.
+- **"Important only"** (top-right) hides routine reads/searches so you see just changes,
+  commands, blockers and questions.
+- Click a step to see its diff / command; expand a grouped card to see each change summarized.
+- Jot **notes / to-dos** per prompt. **Hide** or **delete** a chat; type `#notrack` in a chat
+  to skip it entirely (`#track` resumes). Launch Claude with `AGENT_DASH_OFF=1` to pause all
+  capture.
 
-**Trello loop** (optional):
-1. `cp loop/secrets.env.example loop/secrets.env` and add your Trello key + token
-   (the example file lists the two steps). Verify: `py loop/trello.py test`.
-2. Draft a plan: type `/plan <your goal>` in Claude Code — it writes `loop/plan.json`
-   for you to approve (shape: `loop/plan.example.json`).
-3. Push it to a board: `py loop/push_plan.py loop/plan.json` (safe to re-run; it syncs).
-4. Let an agent work it: type `/work-board` in Claude Code.
+---
 
-## Layout
+## 4. (Optional) Teams alerts when an agent is blocked
+You get a private Teams DM the moment an agent is stuck. Each person sets up their **own**
+webhook — it is personal and git-ignored, so it is never shared.
 
+**Create the webhook (once):**
+1. Go to **make.powerautomate.com** → **Create** → **Instant cloud flow** (build it here, not
+   in the Teams mini-designer — that one mangles the JSON).
+2. Trigger: **"When a Teams webhook request is received"**. Open its settings and set
+   **"Who can trigger the flow?" → Anyone** (tenant-only auth returns 401).
+3. Add action **"Post card in a chat or channel"**:
+   - Post as: **Flow bot**
+   - Post in: **Chat with Flow bot**
+   - Recipient: **your own email**
+   - Adaptive Card: switch the box to expression and paste
+     `triggerBody()?['attachments']?[0]?['content']`
+4. **Save**, then copy the trigger's generated **HTTP POST URL**.
+
+**Wire it in:**
 ```
-dashboard/   server.py · dash_hook.py · static/   (+ your gitignored dashboard.db)
+# in the repo:
+copy dashboard\teams_webhook.txt.example dashboard\teams_webhook.txt   # (cp on mac/linux)
+```
+Put the URL as the only real line in `dashboard/teams_webhook.txt`, then restart the server.
+It prints `Teams alerts: on`. Alerts arrive from sender **"Workflows" / Flow bot**. Leave the
+file out and alerts are simply **off** — everything else still works.
+
+---
+
+## 5. (Optional) Trello autonomous loop
+Turn a goal into an approved board, then let an agent work the cards on its own.
+
+**Connect Trello (once):**
+1. `cp loop/secrets.env.example loop/secrets.env`
+2. Get a free **API key + token**: https://trello.com/power-ups/admin → New → create any
+   Power-Up → **API key** tab (copy the key) → click the **Token** link → Allow (copy the
+   token). Paste both into `loop/secrets.env`.
+3. Verify: `py loop/trello.py test` → should print your name.
+4. (Optional) `py loop/trello.py workspaces` to get a workspace id for `TRELLO_WORKSPACE`
+   so teammates can see the board.
+
+**Use it:**
+1. In Claude Code, type `/plan <your goal>` — it drafts `loop/plan.json` (epics → stories,
+   each with steps, acceptance criteria, scope and guardrails) and **stops for your approval**.
+2. Review it, then push the board: `py loop/push_plan.py loop/plan.json`
+   (safe to re-run — it syncs in place and never duplicates cards). The first run prints a
+   `TRELLO_BOARD_ID=...`; add it to `secrets.env` so later pushes reuse the same board.
+3. Type `/work-board` — the agent pulls each card, works it **in scope**, ticks the steps,
+   and moves it to Done. It **blocks and asks** (with a Teams ping if set up) on anything
+   risky or unclear; out-of-scope ideas go to a **Suggestions** list. To unblock, answer the
+   card's comment on Trello and move it back to **To do** — the next run reads your answer.
+
+The gates it obeys live in `loop/WORKER.md`.
+
+---
+
+## 6. (Optional) Plain-English "Explain" button
+The dashboard's **🧠 Explain** turns any command or diff into plain English using a **local**
+model — nothing leaves your machine. To enable it: install **Ollama** (ollama.com) and pull a
+model: `ollama pull qwen2.5-coder:3b`. Without Ollama the button just reports it's unavailable;
+the rest of the dashboard is unaffected.
+
+---
+
+## 7. Privacy
+Everything runs on `127.0.0.1`. These stay on your machine and are **git-ignored**, so a
+fork never carries your data or secrets:
+`loop/secrets.env` · `dashboard/teams_webhook.txt` · `dashboard/dashboard.db` ·
+`loop/plan.json` · `dashboard/untracked_sessions.txt`.
+
+## 8. Layout
+```
+dashboard/   server.py · dash_hook.py · static/index.html   (+ your gitignored dashboard.db)
 loop/        trello.py · work.py · push_plan.py · WORKER.md · plan.example.json
-commands/    plan.md · work-board.md               (templates install.py fills in)
-install.py   sets up hooks + commands for your machine
+commands/    plan.md · work-board.md        (templates install.py fills in with your path)
+install.py   wires the hook + commands to your machine
 ```
-
-## Privacy
-
-Everything runs on `127.0.0.1`. Your data (`dashboard.db`), your Trello token
-(`loop/secrets.env`) and your Teams webhook (`dashboard/teams_webhook.txt`) are git-ignored
-and never leave your machine.
