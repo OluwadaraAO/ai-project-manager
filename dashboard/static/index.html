@@ -340,6 +340,21 @@ function opBody(o){
   if(o.diff) return '<div class="d-diff">'+o.diff.map(d=>'<div class="'+d[0]+'">'+esc(d[1])+'</div>').join('')+'</div>';
   return '';
 }
+// one-line, scannable summary of an edit from its diff: "+8 −2 · <key line>"
+function diffSummary(o){
+  if(!o.diff||!o.diff.length) return '';
+  let add=0,del=0,firstAdd='',firstDel='';
+  o.diff.forEach(d=>{
+    const ne=(''+d[1]).split('\n').filter(l=>l.trim().length);
+    const key=ne.find(l=>l.trim().length>2)||ne[0]||'';
+    if(d[0]==='add'){ add+=ne.length; if(!firstAdd) firstAdd=key; }
+    else if(d[0]==='del'){ del+=ne.length; if(!firstDel) firstDel=key; }
+  });
+  const cnt=[]; if(add) cnt.push('+'+add); if(del) cnt.push('−'+del);
+  let snip=(firstAdd||firstDel||'').trim();
+  if(snip.length>72) snip=snip.slice(0,72)+'…';
+  return (cnt.join(' ')||'edit')+(snip?' · '+snip:'');
+}
 function expBlock(o){
   if(!o || !o.id) return '';
   if(o.explanation) return '<div class="d-exp"><div class="d-explbl">🧠 plain-English (local AI)</div>'+esc(o.explanation)+'</div>';
@@ -378,7 +393,8 @@ function renderGroupDetail(){
   let items=p.ops.filter(o=>o.status===gview.status && o.tool===gview.tool && (gview.mode==='tool' || o.tgt===gview.tgt));
   if(impOnly) items=items.filter(o=>!o.routine);
   const rows=items.map(o=>{const who=(o.ag==='sub'?'⤷ ':'⌂ ')+esc(o.agn||'');
-    return '<div class="d-hitem"><div class="d-hdot '+stCls(o)+'"></div><div class="d-hbody"><div class="d-hwhen">'+esc(o.t||'planned')+' · '+who+'</div><div class="d-hcmd">'+esc(o.tgt)+'</div>'+(o.why?'<div class="d-why"><b>Why:</b> '+esc(o.why)+'</div>':'')+opBody(o)+expBlock(o)+'</div></div>';
+    const lbl=diffSummary(o)||o.tgt;
+    return '<div class="d-hitem"><div class="d-hdot '+stCls(o)+'"></div><div class="d-hbody"><div class="d-hwhen">'+esc(o.t||'planned')+' · '+who+'</div><div class="d-hcmd">'+esc(lbl)+'</div>'+(o.why?'<div class="d-why"><b>Why:</b> '+esc(o.why)+'</div>':'')+opBody(o)+expBlock(o)+'</div></div>';
   }).join('')||'<div class="d-empty" style="padding:14px">none</div>';
   const hdr=gview.mode==='file'?'<span class="d-pgtool">'+esc(gview.tool)+'</span><span class="dfile" data-f="'+esc(gview.tgt)+'" title="file history" onclick="dOpenFile(this.dataset.f)">'+esc(gview.tgt)+' ↗</span>':'<span class="d-pgtool">'+esc(gview.tool)+'</span>';
   $('#main').innerHTML='<button class="d-back" onclick="dCloseGroup()">← '+esc(s.title)+'</button><div class="d-page"><div class="d-pghd">'+hdr+'<span class="d-pgstat '+gview.status+'">×'+items.length+'</span></div><div class="d-hist">'+rows+'</div></div>';
