@@ -24,16 +24,17 @@ plain-English "Explain" button are each optional add-ons you turn on only if you
 git clone https://github.com/OluwadaraAO/ai-project-manager.git
 cd ai-project-manager
 ```
-**Easiest:** open Claude Code in the cloned folder and type **`/setup`** — it runs
-everything below for you and checks it worked. (Your Trello token / Teams URL are still
-entered by local scripts, never typed into the chat.)
-
-Or run the setup yourself — **no typing needed**:
+Run the setup — **no typing needed**:
 - **Windows:** double-click **`setup.bat`**
 - **macOS:** double-click **`setup.command`** (Linux: `./setup.command`)
 
 It installs the core and then *offers* to walk you through the optional Trello and Teams
 add-ons. Prefer to do it by hand? `py install.py` does just the core.
+
+**Optional — AI setup (you don't need it).** Everything above works without AI. If you'd
+*rather* be walked through it, open Claude Code in the folder and type **`/setup`** — it
+does the same install and verifies it worked. Even then, your Trello token / Teams URL are
+entered by local scripts, never typed into the chat.
 
 The core install (`install.py`) does three things for **your** machine:
 - registers the capture hook in your `~/.claude/settings.json` (merged — it backs up a
