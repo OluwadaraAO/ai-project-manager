@@ -121,6 +121,22 @@ SHORTCUT_NAME = "AI Project Manager"  # -> "<name>.lnk"
 
 
 def _desktop():
+    """The user's real Desktop. On Windows this is often redirected into
+    OneDrive, so ask the registry for the true path before falling back."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+            import os
+            key = winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders")
+            val, _ = winreg.QueryValueEx(key, "Desktop")
+            winreg.CloseKey(key)
+            d = Path(os.path.expandvars(val))
+            if d.exists():
+                return d
+        except Exception:
+            pass
     d = Path.home() / "Desktop"
     return d if d.exists() else None
 
