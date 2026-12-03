@@ -14,6 +14,29 @@ plain-English "Explain" button are each optional add-ons you turn on only if you
 
 ---
 
+## What it looks like
+
+**The dashboard** — each chat's actions, live, with the important ones colour-coded (blue =
+file change, red = error, amber = it needs you). Click any action for its diff, command, or
+question; notes and to-dos sit on the right.
+
+![The AI Project Manager dashboard showing a chat's actions with colour-coded statuses and an open diff](docs/dashboard.png)
+
+**The Trello board** — your approved plan. The agent pulls each card through To do → Doing →
+Done, ticks its Breakdown checklist, and parks anything risky in Blocked.
+
+![A Trello board with Suggestions, To do, Doing, Done and Blocked lists, cards carrying epic labels and Breakdown checklists](docs/trello-board.png)
+
+**The Teams nudge** — a private DM from the Flow bot the moment an agent is blocked, naming
+the chat, what it's waiting on, and a link back to the dashboard. Nothing while all is well.
+
+![A Microsoft Teams message from the Workflows bot: an agent needs you, with the chat, what it is waiting on, and an Open dashboard button](docs/teams-alert.png)
+
+> These are representative previews — swap in your own screenshots by replacing the files in
+> [`docs/`](docs/).
+
+---
+
 ## 1. Requirements
 - **Python 3.9+** on your PATH (`py` on Windows, `python3` on macOS/Linux).
 - **Claude Code** (the thing whose agents you want to watch).

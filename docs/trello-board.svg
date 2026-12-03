@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 500" width="860" height="500" font-family="-apple-system, Segoe UI, Roboto, sans-serif" role="img" aria-label="The Trello board: lists Suggestions, To do, Doing, Done, Blocked. Each card carries a coloured epic label and a Breakdown checklist; the agent works the Doing card and comments as the agent bot; a blocked card waits on a question.">
+  <rect x="0" y="0" width="860" height="500" rx="12" fill="#d6e0ec"/>
+
+  <!-- board header -->
+  <text x="20" y="30" font-size="16" font-weight="700" fill="#15314f">AI Project Manager</text>
+  <rect x="210" y="16" width="52" height="20" rx="5" fill="#ffffff" opacity="0.7"/>
+  <text x="236" y="30" font-size="11" fill="#15314f" text-anchor="middle" font-weight="600">GWI</text>
+
+  <!-- lists -->
+  <!-- x positions: 16,178,340,502,664 ; width 150 -->
+  <!-- Suggestions -->
+  <rect x="16" y="48" width="150" height="436" rx="10" fill="#ebecf0"/>
+  <text x="30" y="72" font-size="12.5" font-weight="700" fill="#44546f">Suggestions</text>
+  <text x="150" y="72" font-size="11" fill="#8894a4" text-anchor="end">1</text>
+  <rect x="26" y="84" width="130" height="58" rx="7" fill="#ffffff"/>
+  <rect x="34" y="92" width="40" height="7" rx="3.5" fill="#8c9bab"/>
+  <text x="34" y="116" font-size="11.5" fill="#1b2230">Add a CDB toggle</text>
+  <text x="34" y="132" font-size="10" fill="#8894a4">idea · not scheduled</text>
+
+  <!-- To do -->
+  <rect x="178" y="48" width="150" height="436" rx="10" fill="#ebecf0"/>
+  <text x="192" y="72" font-size="12.5" font-weight="700" fill="#44546f">To do</text>
+  <text x="312" y="72" font-size="11" fill="#8894a4" text-anchor="end">2</text>
+  <rect x="188" y="84" width="130" height="66" rx="7" fill="#ffffff"/>
+  <rect x="196" y="92" width="48" height="7" rx="3.5" fill="#8e5bd1"/>
+  <text x="196" y="116" font-size="11.5" fill="#1b2230">Per-field billing</text>
+  <text x="196" y="131" font-size="11.5" fill="#1b2230">period in parser</text>
+  <text x="196" y="146" font-size="10" fill="#8894a4">☰ 0/4</text>
+  <rect x="188" y="160" width="130" height="58" rx="7" fill="#ffffff"/>
+  <rect x="196" y="168" width="48" height="7" rx="3.5" fill="#4f6bed"/>
+  <text x="196" y="192" font-size="11.5" fill="#1b2230">Refresh YoY cols</text>
+  <text x="196" y="208" font-size="10" fill="#8894a4">☰ 0/3</text>
+
+  <!-- Doing -->
+  <rect x="340" y="48" width="150" height="436" rx="10" fill="#ebecf0"/>
+  <text x="354" y="72" font-size="12.5" font-weight="700" fill="#44546f">Doing</text>
+  <text x="474" y="72" font-size="11" fill="#8894a4" text-anchor="end">1</text>
+  <rect x="350" y="84" width="130" height="118" rx="7" fill="#ffffff" stroke="#4f6bed" stroke-width="1.5"/>
+  <rect x="358" y="92" width="48" height="7" rx="3.5" fill="#4f6bed"/>
+  <text x="358" y="116" font-size="11.5" fill="#1b2230" font-weight="600">Add Miro</text>
+  <text x="358" y="131" font-size="11.5" fill="#1b2230" font-weight="600">integration</text>
+  <text x="358" y="148" font-size="10" fill="#44546f">Breakdown</text>
+  <rect x="358" y="154" width="114" height="6" rx="3" fill="#e4e9ee"/>
+  <rect x="358" y="154" width="57" height="6" rx="3" fill="#2f9e68"/>
+  <text x="358" y="176" font-size="10" fill="#8894a4">3/6 steps</text>
+  <rect x="358" y="184" width="100" height="14" rx="7" fill="#eef4fb"/>
+  <text x="365" y="194" font-size="9" fill="#2563eb" font-family="monospace">🤖 [agent] working</text>
+
+  <!-- Done -->
+  <rect x="502" y="48" width="150" height="436" rx="10" fill="#ebecf0"/>
+  <text x="516" y="72" font-size="12.5" font-weight="700" fill="#44546f">Done</text>
+  <text x="636" y="72" font-size="11" fill="#8894a4" text-anchor="end">2</text>
+  <rect x="512" y="84" width="130" height="58" rx="7" fill="#ffffff"/>
+  <rect x="520" y="92" width="48" height="7" rx="3.5" fill="#2f9e68"/>
+  <text x="520" y="116" font-size="11.5" fill="#1b2230">Idempotent push</text>
+  <text x="520" y="132" font-size="10" fill="#2f9e68">✓ 4/4 steps</text>
+  <rect x="512" y="152" width="130" height="58" rx="7" fill="#ffffff"/>
+  <rect x="520" y="160" width="48" height="7" rx="3.5" fill="#2f9e68"/>
+  <text x="520" y="184" font-size="11.5" fill="#1b2230">Desktop icon</text>
+  <text x="520" y="200" font-size="10" fill="#2f9e68">✓ 3/3 steps</text>
+
+  <!-- Blocked -->
+  <rect x="664" y="48" width="150" height="436" rx="10" fill="#ebecf0"/>
+  <text x="678" y="72" font-size="12.5" font-weight="700" fill="#44546f">Blocked</text>
+  <text x="798" y="72" font-size="11" fill="#8894a4" text-anchor="end">1</text>
+  <rect x="674" y="84" width="130" height="96" rx="7" fill="#ffffff" stroke="#d1453b" stroke-width="1.5"/>
+  <rect x="682" y="92" width="48" height="7" rx="3.5" fill="#d1453b"/>
+  <text x="682" y="116" font-size="11.5" fill="#1b2230" font-weight="600">Deploy worker</text>
+  <text x="682" y="131" font-size="11.5" fill="#1b2230" font-weight="600">cron</text>
+  <rect x="682" y="142" width="114" height="30" rx="6" fill="#fbecea"/>
+  <text x="689" y="156" font-size="9" fill="#d1453b" font-family="monospace">🤖 blocked —</text>
+  <text x="689" y="167" font-size="9" fill="#d1453b" font-family="monospace">which port?</text>
+</svg>

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 540" width="860" height="540" font-family="-apple-system, Segoe UI, Roboto, sans-serif" role="img" aria-label="The dashboard: a chat's actions shown live with colour-coded left borders — blue for file changes, red for an error, amber for a block — plus a notes and to-do panel.">
+  <rect x="0" y="0" width="860" height="540" rx="14" fill="#ffffff" stroke="#d9dee5" stroke-width="1.5"/>
+
+  <!-- top bar -->
+  <rect x="1" y="1" width="858" height="46" rx="13" fill="#eef1f4"/>
+  <rect x="1" y="30" width="858" height="17" fill="#eef1f4"/>
+  <circle cx="26" cy="24" r="5" fill="#2f9e68"/>
+  <text x="40" y="29" font-size="15" font-weight="600" fill="#1b2230">Agent Dashboard</text>
+  <text x="300" y="29" font-size="12" fill="#8894a4" font-family="monospace">updated 12:04:20</text>
+  <rect x="690" y="12" width="156" height="24" rx="7" fill="#ffffff" stroke="#d9dee5"/>
+  <rect x="700" y="19" width="14" height="10" rx="2" fill="#ffffff" stroke="#8894a4"/>
+  <text x="722" y="28" font-size="12" fill="#5b6676">Important only</text>
+  <line x1="1" y1="46" x2="859" y2="46" stroke="#d9dee5" stroke-width="1.5"/>
+
+  <!-- run card -->
+  <rect x="16" y="62" width="540" height="462" rx="12" fill="#ffffff" stroke="#d9dee5"/>
+  <text x="30" y="84" font-size="11" fill="#8894a4" font-family="monospace">dfi-pipeline</text>
+  <text x="30" y="104" font-size="14.5" font-weight="600" fill="#1b2230">Add the Miro integration to the dashboard</text>
+  <rect x="458" y="72" width="84" height="22" rx="11" fill="#e4ebfb"/>
+  <text x="500" y="87" font-size="10.5" fill="#2563eb" font-weight="600" font-family="monospace" text-anchor="middle">running</text>
+  <line x1="16" y1="118" x2="556" y2="118" stroke="#eef1f4" stroke-width="1.5"/>
+
+  <!-- action rows -->
+  <!-- 1 read (dim) -->
+  <g opacity="0.5">
+    <text x="30" y="145" font-size="11.5" fill="#8894a4" font-family="monospace">12:03:58</text>
+    <text x="104" y="145" font-size="11.5" fill="#5b6676" font-family="monospace">Grep</text>
+    <text x="176" y="145" font-size="11.5" fill="#1b2230" font-family="monospace">"miro" · in loop/</text>
+  </g>
+  <!-- 2 edit (change) -->
+  <rect x="18" y="160" width="4" height="22" rx="2" fill="#2563eb"/>
+  <text x="30" y="176" font-size="11.5" fill="#8894a4" font-family="monospace">12:04:01</text>
+  <text x="104" y="176" font-size="11.5" fill="#2563eb" font-family="monospace" font-weight="600">Edit</text>
+  <text x="176" y="176" font-size="11.5" fill="#1b2230" font-family="monospace">dashboard/server.py</text>
+  <text x="544" y="176" font-size="11" fill="#2f9e68" font-family="monospace" text-anchor="end">+12 −3</text>
+  <!-- 3 bash normal -->
+  <text x="30" y="207" font-size="11.5" fill="#8894a4" font-family="monospace">12:04:05</text>
+  <text x="104" y="207" font-size="11.5" fill="#5b6676" font-family="monospace">Bash</text>
+  <text x="176" y="207" font-size="11.5" fill="#1b2230" font-family="monospace">py server.py</text>
+  <!-- 4 edit (change) -->
+  <rect x="18" y="222" width="4" height="22" rx="2" fill="#2563eb"/>
+  <text x="30" y="238" font-size="11.5" fill="#8894a4" font-family="monospace">12:04:09</text>
+  <text x="104" y="238" font-size="11.5" fill="#2563eb" font-family="monospace" font-weight="600">Edit</text>
+  <text x="176" y="238" font-size="11.5" fill="#1b2230" font-family="monospace">static/index.html</text>
+  <text x="544" y="238" font-size="11" fill="#2f9e68" font-family="monospace" text-anchor="end">+40 −8</text>
+  <!-- 5 read dim -->
+  <g opacity="0.5">
+    <text x="30" y="269" font-size="11.5" fill="#8894a4" font-family="monospace">12:04:12</text>
+    <text x="104" y="269" font-size="11.5" fill="#5b6676" font-family="monospace">Read</text>
+    <text x="176" y="269" font-size="11.5" fill="#1b2230" font-family="monospace">loop/WORKER.md</text>
+  </g>
+  <!-- 6 error -->
+  <rect x="16" y="284" width="540" height="30" fill="#fbecea"/>
+  <rect x="18" y="289" width="4" height="22" rx="2" fill="#d1453b"/>
+  <text x="30" y="303" font-size="11.5" fill="#8894a4" font-family="monospace">12:04:15</text>
+  <text x="104" y="303" font-size="11.5" fill="#d1453b" font-family="monospace" font-weight="600">Bash</text>
+  <text x="176" y="303" font-size="11.5" fill="#d1453b" font-family="monospace">pytest -q</text>
+  <text x="544" y="303" font-size="11" fill="#d1453b" font-family="monospace" text-anchor="end">✕ failed</text>
+  <!-- 7 needs you (attention) -->
+  <rect x="16" y="320" width="540" height="30" fill="#f7efe0"/>
+  <rect x="18" y="325" width="4" height="22" rx="2" fill="#c07f14"/>
+  <text x="30" y="339" font-size="11.5" fill="#8894a4" font-family="monospace">12:04:20</text>
+  <text x="104" y="339" font-size="11.5" fill="#c07f14" font-family="monospace" font-weight="600">◆ needs you</text>
+  <text x="230" y="339" font-size="11.5" fill="#c07f14" font-family="monospace">which port should it use?</text>
+
+  <!-- expanded diff preview -->
+  <rect x="30" y="364" width="512" height="146" rx="9" fill="#f7f9fb" stroke="#e4e9ee"/>
+  <text x="44" y="386" font-size="12" font-weight="600" fill="#1b2230">Edit · dashboard/server.py</text>
+  <text x="528" y="386" font-size="10" fill="#8894a4" font-family="monospace" text-anchor="end">12:04:01</text>
+  <text x="44" y="406" font-size="11" fill="#5b6676">Why: add the /api/miro route the page polls</text>
+  <rect x="44" y="416" width="484" height="20" fill="#e7f3ec"/>
+  <text x="52" y="430" font-size="10.5" fill="#1b2230" font-family="monospace">+  def miro_state(): return _board_snapshot()</text>
+  <rect x="44" y="438" width="484" height="20" fill="#fbecea"/>
+  <text x="52" y="452" font-size="10.5" fill="#5b6676" font-family="monospace">−  # TODO: wire miro</text>
+  <text x="52" y="476" font-size="10.5" fill="#8894a4" font-family="monospace">   @app.route("/api/miro")</text>
+  <text x="52" y="494" font-size="10.5" fill="#8894a4" font-family="monospace">   def miro(): ...</text>
+
+  <!-- notes panel -->
+  <rect x="572" y="62" width="272" height="214" rx="12" fill="#ffffff" stroke="#d9dee5"/>
+  <text x="586" y="86" font-size="11" font-weight="700" fill="#5b6676" letter-spacing="1">NOTES</text>
+  <rect x="586" y="98" width="244" height="46" rx="8" fill="#f7f9fb" stroke="#e4e9ee"/>
+  <text x="598" y="118" font-size="12" fill="#1b2230">check the Miro board perms</text>
+  <text x="598" y="134" font-size="9.5" fill="#8894a4" font-family="monospace">12:30</text>
+  <rect x="586" y="152" width="244" height="46" rx="8" fill="#f7f9fb" stroke="#e4e9ee"/>
+  <text x="598" y="172" font-size="12" fill="#1b2230">ask re: FX rate source</text>
+  <text x="598" y="188" font-size="9.5" fill="#8894a4" font-family="monospace">#4</text>
+  <text x="586" y="226" font-size="11" font-weight="700" fill="#5b6676" letter-spacing="1">TO-DO</text>
+  <text x="590" y="250" font-size="12" fill="#1b2230">☐ wire up /api/explain</text>
+  <text x="590" y="270" font-size="12" fill="#8894a4" text-decoration="line-through">☑ fix blocked clearing</text>
+
+  <!-- notes/todo second card -->
+  <rect x="572" y="290" width="272" height="234" rx="12" fill="#ffffff" stroke="#d9dee5"/>
+  <text x="586" y="314" font-size="11" font-weight="700" fill="#5b6676" letter-spacing="1">THIS RUN</text>
+  <text x="586" y="340" font-size="12" fill="#5b6676">7 actions · 2 changes</text>
+  <text x="586" y="360" font-size="12" fill="#2563eb">2 edits</text>
+  <text x="586" y="380" font-size="12" fill="#d1453b">1 error</text>
+  <text x="586" y="400" font-size="12" fill="#c07f14">1 needs you</text>
+  <line x1="586" y1="414" x2="830" y2="414" stroke="#eef1f4"/>
+  <text x="586" y="438" font-size="11.5" fill="#8894a4">Click any action for its</text>
+  <text x="586" y="456" font-size="11.5" fill="#8894a4">diff, command, or question</text>
+  <text x="586" y="474" font-size="11.5" fill="#8894a4">— and open the file in place.</text>
+  <rect x="586" y="488" width="150" height="24" rx="7" fill="#eef4fb"/>
+  <text x="598" y="504" font-size="11" fill="#2563eb" font-weight="600">🧠 Explain (local)</text>
+</svg>
