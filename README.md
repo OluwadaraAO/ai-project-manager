@@ -126,6 +126,15 @@ file out and alerts are simply **off** — everything else still works.
 ## 5. (Optional) Trello autonomous loop
 Turn a goal into an approved board, then let an agent work the cards on its own.
 
+**Already set up before (re-cloned or forked)?** `secrets.env` is git-ignored, so a fresh
+clone won't have it — you don't redo the keys, just drop your saved file back in and test:
+```
+copy <your-saved-secrets.env> loop\secrets.env    # Windows  (cp on mac/linux)
+py loop/trello.py test                            # prints your name = still works
+```
+If it prints your name, you're done — skip the rest of this section. If it errors, set up
+fresh below.
+
 **Quick path:** run `py loop/setup_trello.py` — it opens Trello, takes your key + token,
 writes `secrets.env`, verifies it, and lets you pick a workspace. Or do it by hand below.
 
