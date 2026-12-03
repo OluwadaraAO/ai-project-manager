@@ -191,6 +191,16 @@ def db():
     return c
 
 
+def snapshot_db(c):
+    """One-deep safety backup before a destructive delete. Checkpoints the WAL
+    first so the copied file is complete. Best-effort — never blocks the delete."""
+    try:
+        c.execute("PRAGMA wal_checkpoint(FULL)")
+        shutil.copy2(DB, DB.with_name(DB.name + ".bak"))
+    except Exception:
+        pass
+
+
 def decorate(tool, status):
     if tool.startswith(("◆", "✕", "⟳", "✎")):
         return tool
@@ -390,6 +400,30 @@ class H(BaseHTTPRequestHandler):
                 c.commit()
             mute_session(sid)   # don't let a still-open chat re-create it
             return self._send(200, '{"ok":true}')
+        if self.path == "/api/prompts/delete":
+            # Partial delete: remove specific prompts (and their actions) while
+            # leaving the rest of the chat. Powers per-prompt, multi-select and
+            # time-range deletes — the UI sends whichever prompt ids it chose.
+            ids = data.get("ids") or []
+            try:
+                ids = [int(x) for x in ids]
+            except Exception:
+                return self._send(400, '{"error":"bad ids"}')
+            if not ids:
+                return self._send(400, '{"error":"no ids"}')
+            qs = ",".join("?" * len(ids))
+            with _lock, db() as c:
+                snapshot_db(c)   # backup before any destructive op
+                c.execute("DELETE FROM ops WHERE prompt_id IN (%s)" % qs, ids)
+                c.execute("DELETE FROM prompts WHERE id IN (%s)" % qs, ids)
+                # tidy up any chat left with nothing in it (don't mute — the
+                # session may still be live and should re-appear if it acts)
+                c.execute(
+                    "DELETE FROM sessions WHERE session_id NOT IN "
+                    "(SELECT DISTINCT session_id FROM prompts) AND session_id "
+                    "NOT IN (SELECT DISTINCT session_id FROM ops)")
+                c.commit()
+            return self._send(200, json.dumps({"ok": True, "deleted": len(ids)}))
         if self.path == "/api/explain":
             try:
                 oid = int(data.get("id"))
@@ -483,12 +517,7 @@ def prune_old():
             "AND updated_at <> '' AND updated_at < ?", (cutoff,)).fetchall()]
         if not stale:
             return
-        # safety snapshot first (checkpoint so the copied file is complete)
-        try:
-            c.execute("PRAGMA wal_checkpoint(FULL)")
-            shutil.copy2(DB, DB.with_name(DB.name + ".bak"))
-        except Exception:
-            pass
+        snapshot_db(c)   # one-deep safety backup before deleting
         qs = ",".join("?" * len(stale))
         c.execute("DELETE FROM ops WHERE session_id IN (%s)" % qs, stale)
         c.execute("DELETE FROM prompts WHERE session_id IN (%s)" % qs, stale)
