@@ -90,12 +90,18 @@ you **don't redo the keys**. Drop your saved copies back in and test: see
 for Teams.
 
 ## 3. Run the dashboard
+**Easiest (Windows):** double-click the **AI Project Manager** desktop icon. That's the whole
+thing — it starts the server (if it isn't already running) **and** opens the page in your
+browser for you. One click, nothing else to do.
+
+**By command line:** this starts the server only — then open the page yourself:
 ```
-py dashboard/server.py        # then open http://127.0.0.1:8787
+py dashboard/server.py            # starts the server on http://127.0.0.1:8787
+# now open http://127.0.0.1:8787 in your browser
 ```
-(Or, on Windows, double-click the **AI Project Manager** desktop icon — it starts the server
-if it isn't already up and opens the page for you.) Now use Claude Code as normal — each
-agent's steps appear within a couple of seconds. Nothing is uploaded.
+
+Either way, now use Claude Code as normal — each agent's steps appear within a couple of
+seconds. Nothing is uploaded.
 
 - **"Important only"** (top-right) hides routine reads/searches so you see just changes,
   commands, blockers and questions.
