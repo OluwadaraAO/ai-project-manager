@@ -24,7 +24,11 @@ plain-English "Explain" button are each optional add-ons you turn on only if you
 git clone https://github.com/OluwadaraAO/ai-project-manager.git
 cd ai-project-manager
 ```
-Then run the setup — **no typing needed**:
+**Easiest:** open Claude Code in the cloned folder and type **`/setup`** — it runs
+everything below for you and checks it worked. (Your Trello token / Teams URL are still
+entered by local scripts, never typed into the chat.)
+
+Or run the setup yourself — **no typing needed**:
 - **Windows:** double-click **`setup.bat`**
 - **macOS:** double-click **`setup.command`** (Linux: `./setup.command`)
 
