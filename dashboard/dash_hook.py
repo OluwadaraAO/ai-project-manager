@@ -49,8 +49,11 @@ CREATE INDEX IF NOT EXISTS ix_ops_tuid ON ops(tool_use_id);
 CREATE INDEX IF NOT EXISTS ix_ops_tgt ON ops(tgt);
 """
 
+# "routine" = low-signal steps that get dimmed and hidden under "Important only".
+# Bash and Task are NOT here on purpose: running a command or launching a
+# subagent is a real step the user wants to see.
 READ_TOOLS = {"Read", "Grep", "Glob", "LS", "NotebookRead", "WebFetch",
-              "WebSearch", "Bash", "Task", "TodoWrite"}
+              "WebSearch", "TodoWrite"}
 CHANGE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 ASK_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
 
@@ -189,6 +192,24 @@ def fullpath_of(ti):
 def target_of(tool, ti):
     if not isinstance(ti, dict):
         return clip(ti, 120)
+    # search tools: show WHAT was searched and WHERE (pattern alone isn't enough)
+    if tool in ("Grep", "Glob"):
+        pat = str(ti.get("pattern", "") or "")
+        where = str(ti.get("path", "") or "").replace("\\", "/")
+        extra = []
+        if where:
+            extra.append("in " + (where if len(where) <= 44
+                                  else ".../" + where.rstrip("/").split("/")[-1]))
+        if ti.get("glob"):
+            extra.append(str(ti["glob"]))
+        s = pat + (("  ·  " + " ".join(extra)) if extra else "")
+        return clip(s or tool, 200)
+    # subagent launches: show which agent + what it was asked
+    if tool == "Task":
+        kind = str(ti.get("subagent_type", "") or "")
+        desc = str(ti.get("description", "") or "")
+        s = (kind + ": " + desc) if (kind and desc) else (desc or kind or "subagent")
+        return clip(s, 200)
     for k in ("file_path", "notebook_path", "path"):
         if ti.get(k):
             p = str(ti[k]).replace("\\", "/")
@@ -203,7 +224,14 @@ def target_of(tool, ti):
         return clip(ti["query"], 200)
     if ti.get("description"):
         return clip(ti["description"], 200)
-    return tool
+    # MCP / unknown tools: show the first couple of real args, not just the name
+    bits = []
+    for k, v in ti.items():
+        if isinstance(v, (str, int, float)) and str(v).strip():
+            bits.append("%s=%s" % (k, clip(str(v), 60)))
+        if len(bits) >= 2:
+            break
+    return clip(", ".join(bits), 200) if bits else tool
 
 
 def diff_of(tool, ti):

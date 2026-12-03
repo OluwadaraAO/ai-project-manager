@@ -263,14 +263,12 @@ function pillOf(s){return s.state==='running'?'<span class="d-pill r">running</s
 function laneHTML(ops,status,si,pi){
   let items=ops.map((o,oi)=>({o,oi})).filter(x=>x.o.status===status);
   if(impOnly) items=items.filter(x=>!x.o.routine);
-  // file tools group by same file; Bash/searches group by tool (consecutive runs collapse)
-  const TOOL_ONLY=['Bash','WebSearch','WebFetch','Grep','Glob'];
-  const base=t=>t.replace(/^[^A-Za-z]+/,'');
+  // group only TRULY identical steps (same tool + same target); distinct
+  // commands, searches and files each stay their own step so you see each one.
   const groups=[], idx={};
   items.forEach(x=>{
-    const byTool=TOOL_ONLY.includes(base(x.o.tool));
-    const k=byTool?('TO\u0001'+x.o.tool):(x.o.tool+'\u0001'+x.o.tgt);
-    if(!(k in idx)){idx[k]=groups.length; groups.push({tool:x.o.tool,tgt:x.o.tgt,ag:x.o.ag,agn:x.o.agn,mode:byTool?'tool':'file',items:[]});}
+    const k=x.o.tool+'\u0001'+x.o.tgt;
+    if(!(k in idx)){idx[k]=groups.length; groups.push({tool:x.o.tool,tgt:x.o.tgt,ag:x.o.ag,agn:x.o.agn,mode:'file',items:[]});}
     const g=groups[idx[k]]; g.items.push(x); g.tgt=x.o.tgt;
   });
   const agi=o=>'<span class="oag" style="color:var(--'+(o.ag==='sub'?'accent':'faint')+')" title="'+esc(o.agn||'')+'">'+(o.ag==='sub'?'⤷':'⌂')+'</span>';
