@@ -1,0 +1,34 @@
+{
+  "board": "My Project",
+  "epics": [
+    { "name": "Ingest",  "color": "blue"  },
+    { "name": "Quality", "color": "green" }
+  ],
+  "stories": [
+    {
+      "title": "Parse the 2026 tariff workbook into a staging table",
+      "epic": "Ingest",
+      "goal": "Load the raw 2026 sheet so later steps have clean input.",
+      "criteria": [
+        "Every row in DATA_2026.xlsm lands in staging.tariffs",
+        "Printed report shows row count matching the sheet",
+        "No existing table is dropped or overwritten"
+      ],
+      "scope": ["ingest/ and a new staging table only"],
+      "tools": ["Read", "Bash", "Edit"],
+      "no": ["delete-existing-tables", "push-to-main"]
+    },
+    {
+      "title": "Add a row-count + null check on the staging table",
+      "epic": "Quality",
+      "goal": "Catch a bad ingest before anything downstream runs.",
+      "criteria": [
+        "A check script reports row count and null counts per column",
+        "Exits non-zero if the staging table is empty"
+      ],
+      "scope": ["checks/ only"],
+      "tools": ["Read", "Bash", "Write"],
+      "no": ["push-to-main"]
+    }
+  ]
+}

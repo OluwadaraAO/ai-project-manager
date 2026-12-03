@@ -1,0 +1,19 @@
+# secrets & per-machine config — never commit these
+loop/secrets.env
+dashboard/teams_webhook.txt
+
+# user data / runtime state
+dashboard/dashboard.db
+dashboard/dashboard.db-shm
+dashboard/dashboard.db-wal
+dashboard/dashboard.db.bak
+dashboard/untracked_sessions.txt
+loop/plan.json
+
+# caches
+__pycache__/
+*.pyc
+*.pyo
+
+# installer backup
+settings.json.bak

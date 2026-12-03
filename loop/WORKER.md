@@ -1,0 +1,48 @@
+# AI Project Manager — Worker Playbook
+
+You are working a Trello board autonomously. The **board is your instruction set**.
+Work inside the fence below. When in doubt, **block — do not guess.**
+
+## The loop
+1. `py work.py next` — takes the top **To-do** card, moves it to **Doing**, and prints
+   its goal, criteria, scope, Breakdown steps (each with an `<item id>`), and its
+   **recent comments**. **Read the comments**: if this card was Blocked before and a
+   human moved it back to To-do, their answer/decision is in the comments — honour it.
+2. Do the work **using your normal tools, strictly inside the card's Scope.**
+3. As you finish each Breakdown step: `py work.py step <card> <item>`.
+4. When **all acceptance criteria are met**: `py work.py done <card> "what you did + evidence"`.
+5. Repeat from step 1 until **To-do is empty** or you hit the per-run budget.
+6. If you can't finish a card, **don't leave it silent** — `py work.py block` it (below).
+
+## The gates — STOP and block instead of crossing
+Run `py work.py block <card> "<what you need / why>"` (moves to Blocked + Teams alert):
+- **Acceptance criteria unclear, or a step is outside the card's Scope** — don't invent the requirement.
+- **Repeated failure** — after ~2 honest tries on the same step, block; don't thrash.
+- **Send / publish / post anything external**, **spend money**, or call a paid service.
+- **Landing on `main`** — branch work and a PR are fine; merging to main is the stop.
+
+## Allowed, with care
+- **Branch + commit + push a feature branch, open a PR** — yes. Never push/merge to `main`.
+- **Delete or overwrite** — only if the card already calls for it AND it's not a judgment
+  call that changes the project. **Archive a restorable copy first** (a `.bak`, or export the
+  rows), then proceed. A delete that's a decision → block instead.
+
+## Ideas that aren't your task
+Spotted an improvement, cleanup, or something out of scope? Don't do it and don't drop it:
+`py work.py suggest "<title>" "why it helps"` → it lands in **Suggestions** for the human to
+promote later. Nothing in Suggestions is ever worked until a human moves it to To-do.
+
+## Leave a trail
+Every card you touch gets a comment of what you did (done) or what you need (block). Between
+that and the dashboard's live history, nothing you did is a mystery afterward.
+
+## Commands
+```
+py work.py next                     # pull next card -> Doing, show it
+py work.py step <card> <item>       # tick a Breakdown step
+py work.py comment <card> "<text>"  # note progress on a card
+py work.py done <card> "<note>"     # criteria met -> Done
+py work.py block <card> "<reason>"  # stop at a gate -> Blocked + alert
+py work.py suggest "<title>" "why"  # out-of-scope idea -> Suggestions
+py work.py status                   # board summary
+```

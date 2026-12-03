@@ -1,0 +1,11 @@
+https://prod-00.westeurope.logic.azure.com:443/workflows/XXXX/triggers/manual/paths/invoke?...
+# Paste your Microsoft Teams incoming-webhook URL above as the ONLY line, then
+# rename this file to  teams_webhook.txt  (drop the .example).
+#
+# How to get one (Power Automate):
+#   1. Create a flow with the trigger "When a Teams webhook request is received".
+#   2. Set "Who can trigger the flow?" to Anyone.
+#   3. Add a "Post card in a chat or channel" (or "Post a message as the Flow bot")
+#      action that posts to you, using the request body.
+#   4. Save, copy the generated HTTP POST URL, and paste it above.
+# The dashboard reads only the first non-comment line.
