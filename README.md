@@ -61,6 +61,12 @@ Run the setup — **no typing needed**:
 It installs the core and then *offers* to walk you through the optional Trello and Teams
 add-ons. Prefer to do it by hand? `py install.py` does just the core.
 
+**Done this before (forked or re-cloned)?** Your `secrets.env` (Trello) and
+`teams_webhook.txt` (Teams) are git-ignored, so a new clone won't have them — you **don't
+redo the keys**. Just drop your saved copies back in and test: see
+[§5 "Already set up before"](#5-optional-trello-autonomous-loop) for Trello and
+[§4](#4-optional-teams-alerts-when-an-agent-is-blocked) for Teams.
+
 **Optional — AI setup (you don't need it).** Everything above works without AI. If you'd
 *rather* be walked through it, open Claude Code in the folder and type **`/setup`** — it
 does the same install and verifies it worked. Even then, your Trello token / Teams URL are
