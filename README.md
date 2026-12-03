@@ -103,6 +103,10 @@ agent's steps appear within a couple of seconds. Nothing is uploaded.
 - Jot **notes / to-dos** per prompt. **Hide** or **delete** a chat; type `#notrack` in a chat
   to skip it entirely (`#track` resumes). Launch Claude with `AGENT_DASH_OFF=1` to pause all
   capture.
+- **Delete just part of a chat** (open a chat to see these): the 🗑 on any prompt removes that
+  one prompt and its actions; tick several and use **Delete selected**; or **Delete by time…**
+  to clear everything in a chat between two times. Notes/to-dos are kept, and a one-deep
+  `dashboard.db.bak` is saved before every delete.
 
 ---
 
