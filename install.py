@@ -8,7 +8,7 @@ Sets this clone up for YOUR machine (nothing here is hard-coded to anyone):
      from a previous location of this repo is replaced.
   2. Installs the /plan and /work-board slash-commands into ~/.claude/commands/,
      with this repo's real path filled in.
-  3. (Windows) Drops an "Open Dashboard" launcher on your Desktop.
+  3. (Windows) Puts an "AI Project Manager" shortcut (with icon) on your Desktop.
 
     py install.py              # install / update
     py install.py --uninstall  # remove the hooks + the two commands
@@ -114,22 +114,80 @@ def install_commands():
         print("Command installed:", CMD_DIR / name)
 
 
+LAUNCHER = REPO / "dashboard" / "open_dashboard.pyw"
+ICON = REPO / "dashboard" / "static" / "icon.ico"
+SHORTCUT_NAME = "AI Project Manager"  # -> "<name>.lnk"
+
+
+def _desktop():
+    d = Path.home() / "Desktop"
+    return d if d.exists() else None
+
+
 def write_launcher():
-    # Windows only: a hidden-launch .vbs on the Desktop.
+    """Windows only: a real .lnk on the Desktop with the project icon.
+
+    Points at open_dashboard.pyw (starts the server, opens the browser).
+    Falls back to a plain .vbs if the .lnk can't be made. On macOS/Linux
+    there is no desktop shortcut; start the dashboard with `py dashboard/server.py`.
+    """
     if sys.platform != "win32":
         return None
-    desktop = Path.home() / "Desktop"
-    if not desktop.exists():
+    desktop = _desktop()
+    if not desktop:
         return None
-    server_fwd = str(SERVER).replace("/", "\\")
+
+    # remove any launcher from a previous version so we don't leave two
+    for stale in ("Open Dashboard.vbs", "Open Dashboard.lnk"):
+        p = desktop / stale
+        if p.exists():
+            try:
+                p.unlink()
+            except Exception:
+                pass
+
     pyw = PYEXE.replace("python.exe", "pythonw.exe").replace("/", "\\")
+    if not Path(pyw).exists():
+        pyw = PYEXE.replace("/", "\\")
+    launcher = str(LAUNCHER).replace("/", "\\")
+    icon = str(ICON).replace("/", "\\")
+    workdir = str(LAUNCHER.parent).replace("/", "\\")
+    lnk = str(desktop / f"{SHORTCUT_NAME}.lnk").replace("/", "\\")
+
+    # Build the .lnk via the Windows Script Host (no pip, no pywin32).
+    vbs_make = (
+        'Set sh = CreateObject("WScript.Shell")\n'
+        f'Set lnk = sh.CreateShortcut("{lnk}")\n'
+        f'lnk.TargetPath = "{pyw}"\n'
+        f'lnk.Arguments = """{launcher}"""\n'
+        f'lnk.WorkingDirectory = "{workdir}"\n'
+        f'lnk.IconLocation = "{icon}"\n'
+        'lnk.Description = "Open the AI Project Manager dashboard"\n'
+        'lnk.Save\n'
+    )
+    import tempfile
+    tmp = Path(tempfile.gettempdir()) / "_apm_mklnk.vbs"
+    try:
+        tmp.write_text(vbs_make, encoding="utf-8")
+        import subprocess
+        subprocess.run(["cscript", "//Nologo", str(tmp)],
+                       check=True, capture_output=True, timeout=20)
+        if Path(lnk).exists():
+            return Path(lnk)
+    except Exception:
+        pass
+    finally:
+        try:
+            tmp.unlink()
+        except Exception:
+            pass
+
+    # Fallback: a plain hidden-launch .vbs (no custom icon).
+    out = desktop / f"{SHORTCUT_NAME}.vbs"
     vbs = (
         'Set s = CreateObject("WScript.Shell")\n'
-        f's.Run """{pyw}"" ""{server_fwd}""", 0, False\n'
-        'WScript.Sleep 1200\n'
-        's.Run "http://127.0.0.1:8787"\n'
+        f's.Run """{pyw}"" ""{launcher}""", 0, False\n'
     )
-    out = desktop / "Open Dashboard.vbs"
     try:
         out.write_text(vbs, encoding="utf-8")
         return out
@@ -153,7 +211,18 @@ def uninstall():
         p = CMD_DIR / name
         if p.exists():
             p.unlink()
-    print("Removed the capture hooks and the /plan, /work-board commands.")
+    desktop = _desktop()
+    if desktop:
+        for name in (f"{SHORTCUT_NAME}.lnk", f"{SHORTCUT_NAME}.vbs",
+                     "Open Dashboard.vbs", "Open Dashboard.lnk"):
+            p = desktop / name
+            if p.exists():
+                try:
+                    p.unlink()
+                except Exception:
+                    pass
+    print("Removed the capture hooks, the /plan + /work-board commands, "
+          "and the desktop shortcut.")
 
 
 if __name__ == "__main__":

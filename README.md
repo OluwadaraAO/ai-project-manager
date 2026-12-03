@@ -29,7 +29,7 @@ py install.py
 - registers the capture hook in your `~/.claude/settings.json` (merged — it backs up a
   `.bak` and leaves your other settings alone),
 - installs the `/plan` and `/work-board` commands into `~/.claude/commands/`,
-- (Windows) drops an **Open Dashboard** launcher on your Desktop.
+- (Windows) puts an **AI Project Manager** shortcut — with its own icon — on your Desktop.
 
 Re-run it any time; it's idempotent. Undo everything with `py install.py --uninstall`.
 
@@ -37,8 +37,9 @@ Re-run it any time; it's idempotent. Undo everything with `py install.py --unins
 ```
 py dashboard/server.py        # then open http://127.0.0.1:8787
 ```
-(Or double-click the **Open Dashboard** desktop shortcut on Windows.) Now use Claude Code as
-normal — each agent's steps appear within a couple of seconds. Nothing is uploaded.
+(Or, on Windows, double-click the **AI Project Manager** desktop icon — it starts the server
+if it isn't already up and opens the page for you.) Now use Claude Code as normal — each
+agent's steps appear within a couple of seconds. Nothing is uploaded.
 
 - **"Important only"** (top-right) hides routine reads/searches so you see just changes,
   commands, blockers and questions.
@@ -120,7 +121,7 @@ fork never carries your data or secrets:
 
 ## 8. Layout
 ```
-dashboard/   server.py · dash_hook.py · static/index.html   (+ your gitignored dashboard.db)
+dashboard/   server.py · dash_hook.py · open_dashboard.pyw · static/   (+ your gitignored dashboard.db)
 loop/        trello.py · work.py · push_plan.py · WORKER.md · plan.example.json
 commands/    plan.md · work-board.md        (templates install.py fills in with your path)
 install.py   wires the hook + commands to your machine
