@@ -1,0 +1,4 @@
+# Keep shell launchers LF so they run on macOS/Linux; batch stays CRLF for Windows.
+*.command text eol=lf
+*.sh      text eol=lf
+*.bat     text eol=crlf

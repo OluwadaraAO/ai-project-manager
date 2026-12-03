@@ -96,10 +96,11 @@ def install():
     print("  1. Start the dashboard:")
     print(f'       py "{SERVER}"')
     print("     then open http://127.0.0.1:8787")
-    print("  2. (optional) Trello loop: copy loop/secrets.env.example to")
-    print("     loop/secrets.env and add your Trello key + token.")
-    print("  3. (optional) Teams alerts: put your webhook URL in")
-    print("     dashboard/teams_webhook.txt")
+    print("     (Windows: or use the 'AI Project Manager' desktop icon.)")
+    print("  2. (optional) Trello loop — guided:")
+    print(f'       py "{REPO / "loop" / "setup_trello.py"}"')
+    print("  3. (optional) Teams alerts — guided:")
+    print(f'       py "{REPO / "dashboard" / "setup_teams.py"}"')
 
 
 def install_commands():

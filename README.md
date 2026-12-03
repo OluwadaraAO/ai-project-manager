@@ -23,15 +23,22 @@ plain-English "Explain" button are each optional add-ons you turn on only if you
 ```
 git clone https://github.com/OluwadaraAO/ai-project-manager.git
 cd ai-project-manager
-py install.py
 ```
-`install.py` does three things for **your** machine:
+Then run the setup — **no typing needed**:
+- **Windows:** double-click **`setup.bat`**
+- **macOS:** double-click **`setup.command`** (Linux: `./setup.command`)
+
+It installs the core and then *offers* to walk you through the optional Trello and Teams
+add-ons. Prefer to do it by hand? `py install.py` does just the core.
+
+The core install (`install.py`) does three things for **your** machine:
 - registers the capture hook in your `~/.claude/settings.json` (merged — it backs up a
   `.bak` and leaves your other settings alone),
 - installs the `/plan` and `/work-board` commands into `~/.claude/commands/`,
 - (Windows) puts an **AI Project Manager** shortcut — with its own icon — on your Desktop.
 
 Re-run it any time; it's idempotent. Undo everything with `py install.py --uninstall`.
+Hooks only load when Claude Code **starts**, so capture begins on your next session.
 
 ## 3. Run the dashboard
 ```
@@ -53,6 +60,9 @@ agent's steps appear within a couple of seconds. Nothing is uploaded.
 ## 4. (Optional) Teams alerts when an agent is blocked
 You get a private Teams DM the moment an agent is stuck. Each person sets up their **own**
 webhook — it is personal and git-ignored, so it is never shared.
+
+**Quick path:** run `py dashboard/setup_teams.py` — it opens the page, walks you through the
+flow, and saves the URL for you. Or do it by hand with the steps below.
 
 **Create the webhook (once):**
 1. Go to **make.powerautomate.com** → **Create** → **Instant cloud flow** (build it here, not
@@ -80,6 +90,9 @@ file out and alerts are simply **off** — everything else still works.
 
 ## 5. (Optional) Trello autonomous loop
 Turn a goal into an approved board, then let an agent work the cards on its own.
+
+**Quick path:** run `py loop/setup_trello.py` — it opens Trello, takes your key + token,
+writes `secrets.env`, verifies it, and lets you pick a workspace. Or do it by hand below.
 
 **Connect Trello (once):**
 1. `cp loop/secrets.env.example loop/secrets.env`
@@ -121,8 +134,9 @@ fork never carries your data or secrets:
 
 ## 8. Layout
 ```
-dashboard/   server.py · dash_hook.py · open_dashboard.pyw · static/   (+ your gitignored dashboard.db)
-loop/        trello.py · work.py · push_plan.py · WORKER.md · plan.example.json
+setup.bat / setup.command   double-click to install (core + guided add-ons)
+install.py                   wires the hook + commands + desktop icon to your machine
+dashboard/   server.py · dash_hook.py · open_dashboard.pyw · setup_teams.py · static/
+loop/        trello.py · work.py · push_plan.py · setup_trello.py · WORKER.md · plan.example.json
 commands/    plan.md · work-board.md        (templates install.py fills in with your path)
-install.py   wires the hook + commands to your machine
 ```
