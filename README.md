@@ -160,11 +160,35 @@ fork never carries your data or secrets:
 `loop/secrets.env` · `dashboard/teams_webhook.txt` · `dashboard/dashboard.db` ·
 `loop/plan.json` · `dashboard/untracked_sessions.txt`.
 
-## 8. Layout
+## 8. Layout — every file
 ```
-setup.bat / setup.command   double-click to install (core + guided add-ons)
-install.py                   wires the hook + commands + desktop icon to your machine
-dashboard/   server.py · dash_hook.py · open_dashboard.pyw · setup_teams.py · static/
-loop/        trello.py · work.py · push_plan.py · setup_trello.py · WORKER.md · plan.example.json
-commands/    plan.md · work-board.md        (templates install.py fills in with your path)
+setup.bat / setup.command     double-click installer (core + guided add-ons)
+install.py                    wires hooks + commands + desktop icon (--uninstall reverses it)
+README.md                     this guide + the previews above
+.gitignore / .gitattributes   keep secrets/data out of git; LF endings for the shell launcher
+
+dashboard/                    the "watch" tool
+  dash_hook.py                capture hook — writes each agent action to the DB
+  server.py                   stdlib web server — reads the DB, serves the page, Teams alerts
+  open_dashboard.pyw          launcher behind the desktop icon (starts server, opens browser)
+  setup_teams.py              guided Teams setup — writes teams_webhook.txt
+  static/index.html           the dashboard page (HTML + JS)
+  static/icon.ico             the desktop-shortcut icon
+  teams_webhook.txt.example   copy -> teams_webhook.txt
+
+loop/                         the "act" tool (Trello)
+  trello.py                   minimal Trello REST client
+  push_plan.py                plan.json -> board (idempotent re-sync)
+  work.py                     the gated worker CLI
+  setup_trello.py             guided Trello setup — writes & verifies secrets.env
+  WORKER.md                   the worker's playbook + safety gates
+  plan.example.json           an example plan to copy
+  secrets.env.example         copy -> secrets.env
+
+commands/plan.md · work-board.md    /plan + /work-board templates (install.py installs them)
+.claude/commands/setup.md           the optional AI /setup command (works on a fresh clone)
+docs/*.png · *.svg                  the preview images used above
 ```
+Created on your machine and **git-ignored** (never committed): `dashboard/dashboard.db` ·
+`dashboard/untracked_sessions.txt` · `loop/plan.json` · `loop/secrets.env` ·
+`dashboard/teams_webhook.txt`.
