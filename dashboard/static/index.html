@@ -160,6 +160,8 @@ li.item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1
 li.item .db{flex:1;min-width:0;word-break:break-word}
 li.item .dx{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px}li.item .dx:hover{color:var(--bad)}
 li.item .dc{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px;font-size:12px;opacity:0;transition:opacity .12s}li.item:hover .dc{opacity:.6}li.item .dc:hover{color:var(--accent);opacity:1}
+li.item .de{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px;font-size:12px;opacity:0;transition:opacity .12s}li.item:hover .de{opacity:.6}li.item .de:hover{color:var(--accent);opacity:1}
+.d-editbox{width:100%;box-sizing:border-box;font:inherit;font-size:13px;line-height:1.45;padding:6px 8px;border:1px solid var(--accent);border-radius:7px;background:var(--bg);color:var(--fg);resize:none;overflow:hidden;min-height:30px}
 .nmeta{display:flex;gap:7px;align-items:center;margin-top:3px;flex-wrap:wrap}
 .nmeta time{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
 .d-tagchip{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);padding:1px 7px;border-radius:999px}
@@ -597,7 +599,7 @@ window.delChat=async id=>{const h=hiddenList.find(x=>x.id===id);const title=h?h.
 window.toggleHidden=()=>{showHidden=!showHidden;renderOverview();};
 
 function renderNotes(){
-  $('#notes').innerHTML=notes.map(n=>'<li class="item" draggable="true" data-id="'+n.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><span class="db">'+esc(n.body)+'<span class="nmeta">'+refChip(n.ref)+(n.tag?'<span class="d-tagchip">'+esc(n.tag)+'</span>':'')+'<time>'+esc(n.when)+'</time></span></span><span class="dc" title="copy note" onclick="dCopy(this.dataset.c,\'Note\')" data-c="'+esc(n.body)+'">⧉</span><span class="dx" onclick="delNote('+n.id+')">✕</span></li>').join('')||'<div class="d-empty">No notes yet.</div>';
+  $('#notes').innerHTML=notes.map(n=>'<li class="item" draggable="true" data-id="'+n.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><span class="db">'+esc(n.body)+'<span class="nmeta">'+refChip(n.ref)+(n.tag?'<span class="d-tagchip">'+esc(n.tag)+'</span>':'')+'<time>'+esc(n.when)+'</time></span></span><span class="de" title="edit note" onclick="editItem('+n.id+',\'notes\')">✎</span><span class="dc" title="copy note" onclick="dCopy(this.dataset.c,\'Note\')" data-c="'+esc(n.body)+'">⧉</span><span class="dx" onclick="delNote('+n.id+')">✕</span></li>').join('')||'<div class="d-empty">No notes yet.</div>';
 }
 async function addNote(){
   const b=$('#noteIn').value.trim(); if(!b)return;
@@ -607,11 +609,38 @@ async function addNote(){
 }
 window.delNote=async id=>{await fetch('/api/notes/'+id,{method:'DELETE'});tick();};
 function renderTodos(){
-  $('#todos').innerHTML=todos.map(t=>'<li class="item '+(t.done?'done':'')+'" draggable="true" data-id="'+t.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTodo('+t.id+',this.checked)"><span class="db">'+esc(t.body)+(t.ref?' '+refChip(t.ref):'')+'</span><span class="dc" title="copy to-do" onclick="dCopy(this.dataset.c,\'To-do\')" data-c="'+esc(t.body)+'">⧉</span><span class="dx" onclick="delTodo('+t.id+')">✕</span></li>').join('')||'<div class="d-empty">Nothing to do.</div>';
+  $('#todos').innerHTML=todos.map(t=>'<li class="item '+(t.done?'done':'')+'" draggable="true" data-id="'+t.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTodo('+t.id+',this.checked)"><span class="db">'+esc(t.body)+(t.ref?' '+refChip(t.ref):'')+'</span><span class="de" title="edit to-do" onclick="editItem('+t.id+',\'todos\')">✎</span><span class="dc" title="copy to-do" onclick="dCopy(this.dataset.c,\'To-do\')" data-c="'+esc(t.body)+'">⧉</span><span class="dx" onclick="delTodo('+t.id+')">✕</span></li>').join('')||'<div class="d-empty">Nothing to do.</div>';
 }
 async function addTodo(){const i=$('#todoIn');if(!i.value.trim())return;await fetch('/api/todos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:i.value.trim(),ref:$('#todoRef').value.trim()})});i.value='';$('#todoRef').value='';tick();}
 window.toggleTodo=async(id,done)=>{await fetch('/api/todos/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({done})});tick();};
 window.delTodo=async id=>{await fetch('/api/todos/'+id,{method:'DELETE'});tick();};
+// Inline-edit a note or to-do: turn the text into a textarea; Enter saves, Esc cancels.
+window.editItem=(id,kind)=>{
+  const it=(kind==='notes'?notes:todos).find(x=>x.id===id); if(!it)return;
+  const li=document.querySelector('#'+kind+' li.item[data-id="'+id+'"]'); if(!li)return;
+  const db=li.querySelector('.db'); if(!db||db.querySelector('.d-editbox'))return;
+  const orig=it.body;
+  _dragging=true;                      // pause the poll re-render while editing
+  li.setAttribute('draggable','false');
+  db.innerHTML='<textarea class="d-editbox"></textarea>';
+  const ta=db.querySelector('textarea'); ta.value=orig; ta.focus(); ta.select();
+  const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';};
+  fit(); ta.addEventListener('input',fit);
+  let done=false;
+  const finish=async(sv)=>{ if(done)return; done=true; _dragging=false;
+    const v=ta.value.trim();
+    if(sv&&v&&v!==orig){
+      try{await fetch('/api/'+kind+'/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:v})});toast(kind==='notes'?'Note updated':'To-do updated');}
+      catch(e){toast('Couldn’t save the edit');}
+    }
+    tick();
+  };
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();finish(true);}
+    else if(e.key==='Escape'){e.preventDefault();finish(false);}
+  });
+  ta.addEventListener('blur',()=>finish(true));
+};
 
 // ---- drag to reorder notes / to-dos ----
 let _dragEl=null, _dragging=false;

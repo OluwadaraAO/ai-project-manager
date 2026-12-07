@@ -553,11 +553,35 @@ class H(BaseHTTPRequestHandler):
             data = json.loads(raw or b"{}")
         except Exception:
             data = {}
+        if self.path.startswith("/api/notes/"):
+            try:
+                nid = int(self.path.rsplit("/", 1)[1])
+            except Exception:
+                return self._send(400, "{}")
+            if "body" not in data:
+                return self._send(400, '{"error":"nothing to edit"}')
+            body = (data.get("body") or "").strip()
+            if not body:
+                return self._send(400, '{"error":"empty"}')
+            with _lock, db() as c:
+                c.execute("UPDATE notes SET body=? WHERE id=?", (body, nid))
+                c.commit()
+            return self._send(200, "{}")
         if self.path.startswith("/api/todos/"):
             try:
                 tid = int(self.path.rsplit("/", 1)[1])
             except Exception:
                 return self._send(400, "{}")
+            # Edit the text: PATCH {"body": "..."}
+            if "body" in data:
+                body = (data.get("body") or "").strip()
+                if not body:
+                    return self._send(400, '{"error":"empty"}')
+                with _lock, db() as c:
+                    c.execute("UPDATE todos SET body=? WHERE id=?", (body, tid))
+                    c.commit()
+                return self._send(200, "{}")
+            # Toggle done: PATCH {"done": true/false}
             done = 1 if data.get("done") else 0
             done_at = datetime.now().strftime("%y%m%d · %H:%M") if done else None
             with _lock, db() as c:
