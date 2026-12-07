@@ -102,12 +102,14 @@ def find_editor():
         bases = [os.environ.get("LOCALAPPDATA", ""),
                  os.environ.get("ProgramFiles", ""),
                  os.environ.get("ProgramFiles(x86)", "")]
-        rel = [("Programs", "Microsoft VS Code", "bin", "code.cmd"),
-               ("Microsoft VS Code", "bin", "code.cmd"),
-               ("Microsoft VS Code", "Code.exe"),
+        # prefer the GUI .exe (launches cleanly, no console) over the .cmd shim,
+        # which can fail silently when spawned from the detached window-less server
+        rel = [("Microsoft VS Code", "Code.exe"),
                ("Programs", "Microsoft VS Code", "Code.exe"),
-               ("Programs", "VSCodium", "bin", "codium.cmd"),
-               ("Programs", "VSCodium", "VSCodium.exe")]
+               ("Programs", "VSCodium", "VSCodium.exe"),
+               ("Programs", "Microsoft VS Code", "bin", "code.cmd"),
+               ("Microsoft VS Code", "bin", "code.cmd"),
+               ("Programs", "VSCodium", "bin", "codium.cmd")]
         for base in bases:
             if not base:
                 continue
@@ -134,8 +136,12 @@ def open_file(path, cwd=""):
     exe = find_editor()
     try:
         if exe:
-            # shell=True so a Windows "code.cmd" shim runs; both parts quoted.
-            subprocess.Popen('"%s" "%s"' % (exe, p), shell=True)
+            if exe.lower().endswith(".exe"):
+                # a GUI binary (Code.exe): launch directly, no shell/console.
+                subprocess.Popen([exe, p], close_fds=True)
+            else:
+                # a .cmd/.bat shim (code.cmd): needs a shell to run.
+                subprocess.Popen('"%s" "%s"' % (exe, p), shell=True)
             return True, p
         if os.name != "nt":
             opener = "open" if sys.platform == "darwin" else "xdg-open"
