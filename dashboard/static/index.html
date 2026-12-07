@@ -224,9 +224,14 @@ li.item .dx{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px}li.i
 .d-hidbtn.del{color:var(--bad)}.d-hidbtn.del:hover{border-color:var(--bad)}
 /* custom tooltip — wraps, never truncated (unlike the native title on long commands) */
 #tip{position:fixed;z-index:9999;max-width:min(92vw,640px);background:var(--fg);color:var(--bg);font-family:var(--mono);font-size:11.5px;line-height:1.55;padding:8px 11px;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.32);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;pointer-events:none;display:none;max-height:60vh;overflow:hidden}
+/* back-to-top button — appears once you've scrolled down */
+#totop{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9998;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg);box-shadow:var(--shadow);cursor:pointer;font-size:18px;line-height:1;display:grid;place-items:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s}
+#totop.show{opacity:.92;transform:none;pointer-events:auto}
+#totop:hover{opacity:1;border-color:var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
+<button id="totop" title="Back to top" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <header>
   <h1>Agent Dashboard</h1>
   <span class="live"><span class="pdot" id="dot"></span><span id="updated">connecting…</span></span>
@@ -546,6 +551,7 @@ document.addEventListener('mouseover',e=>{
 });
 document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))_hideTip();});
 window.addEventListener('scroll',_hideTip,true);
+(function(){const b=document.getElementById('totop');if(!b)return;const upd=()=>b.classList.toggle('show',window.scrollY>300);window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();})();
 function refChip(ref){const r=(''+(ref||'')).replace(/^#/,'').trim();if(!r)return'';const num=/^\d+$/.test(r);return '<span class="d-refchip'+(num?' jumpref':'')+'"'+(num?' onclick="jumpToPrompt('+r+')" title="jump to prompt #'+r+'"':'')+'>#'+esc(r)+'</span>';}
 
 // ---- hide / delete chats ----
