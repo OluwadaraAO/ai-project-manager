@@ -51,6 +51,50 @@ except ValueError:
     RETENTION_DAYS = 0
 
 
+# ---- project size on disk (per-chat) ----------------------------------------
+# Walks a project's working directory and totals every file, plus a subtotal of
+# database files. No exclusions — node_modules, .git and caches are all counted,
+# so the number matches real disk usage. The walk can be slow on a big tree, so
+# results are cached in memory for a short while and keyed by folder.
+_SIZE_CACHE = {}          # cwd -> (computed_at_monotonic, result_dict)
+_SIZE_TTL = 60.0          # seconds a measurement stays fresh
+_DB_EXTS = (".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb")
+
+
+def dir_size(cwd):
+    """Return {ok,total,db,files,dbfiles,partial} for a project folder.
+
+    total/db are bytes; files/dbfiles are counts. `partial` is True if the walk
+    hit folders it couldn't read (permissions, files vanishing mid-walk)."""
+    import time as _time
+    cwd = (cwd or "").strip()
+    if not cwd or not os.path.isdir(cwd):
+        return {"ok": False}
+    now = _time.monotonic()
+    hit = _SIZE_CACHE.get(cwd)
+    if hit and (now - hit[0]) < _SIZE_TTL:
+        return hit[1]
+    total = dbtotal = files = dbfiles = 0
+    partial = False
+    for root, dirs, names in os.walk(cwd, onerror=lambda e: None):
+        for nm in names:
+            fp = os.path.join(root, nm)
+            try:
+                sz = os.stat(fp, follow_symlinks=False).st_size
+            except OSError:
+                partial = True
+                continue
+            total += sz
+            files += 1
+            if nm.lower().endswith(_DB_EXTS):
+                dbtotal += sz
+                dbfiles += 1
+    res = {"ok": True, "total": total, "db": dbtotal,
+           "files": files, "dbfiles": dbfiles, "partial": partial}
+    _SIZE_CACHE[cwd] = (now, res)
+    return res
+
+
 def reveal(path, cwd=""):
     """Open the file's folder in the OS file manager and select it.
 
@@ -407,6 +451,11 @@ class H(BaseHTTPRequestHandler):
                 self._send(404, "index.html missing", "text/plain")
         elif self.path == "/api/state":
             self._send(200, json.dumps(build_state()))
+        elif self.path.startswith("/api/projectsize"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            cwd = (q.get("cwd", [""])[0] or "").strip()
+            self._send(200, json.dumps(dir_size(cwd)))
         else:
             self._send(404, "{}")
 

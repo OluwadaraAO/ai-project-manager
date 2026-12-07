@@ -76,6 +76,8 @@ h2.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 .d-pill.r{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .d-pill.d{background:color-mix(in srgb,var(--local) 15%,transparent);color:var(--local)}
 .d-cnt{font-size:10.5px;color:var(--faint);font-family:var(--mono)}
+.d-size{font-size:10px;color:var(--faint);font-family:var(--mono);cursor:pointer;border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-top:1px}
+.d-size:hover{color:var(--accent);border-color:var(--accent)}
 .d-acts{border-top:1px solid var(--border)}
 .d-ask{display:flex;gap:9px;align-items:baseline;padding:12px 13px 4px;border-top:1px solid var(--border)}
 .d-ask .albl{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.07em;color:var(--muted);flex:0 0 auto;background:var(--surface-2);padding:2px 6px;border-radius:5px}
@@ -368,7 +370,7 @@ function renderFocus(){
   const si=sessions.findIndex(s=>s.id===view);
   if(si<0){view=null;return renderOverview();}
   const s=sessions[si];
-  $('#main').innerHTML='<button class="d-back" onclick="dUnfocus()">← all chats</button><button class="d-hidelink" onclick="hideChat(\''+esc(s.id)+'\')" title="stop reporting this chat">✕ hide this chat</button><div class="d-run"><div class="d-runh"><div class="d-head"><span class="d-title" title="'+esc(s.title)+'">'+esc(s.title)+'</span></div><span class="d-meta">'+pillOf(s)+'<span class="d-cnt">'+s.prompts.length+' asks · '+counts(s).total+' ops</span></span></div>'+delBar(s)+'<div class="d-acts">'+boardOf(s,si)+'</div></div>';
+  $('#main').innerHTML='<button class="d-back" onclick="dUnfocus()">← all chats</button><button class="d-hidelink" onclick="hideChat(\''+esc(s.id)+'\')" title="stop reporting this chat">✕ hide this chat</button><div class="d-run"><div class="d-runh"><div class="d-head"><span class="d-title" title="'+esc(s.title)+'">'+esc(s.title)+'</span></div><span class="d-meta">'+pillOf(s)+'<span class="d-cnt">'+s.prompts.length+' asks · '+counts(s).total+' ops</span>'+sizeChip(s)+'</span></div>'+delBar(s)+'<div class="d-acts">'+boardOf(s,si)+'</div></div>';
 }
 const tsKey=s=>(''+(s||'')).replace(/\D/g,'');   // "261203 · 17:27:16" -> "261203172716"
 function dtKey(v,secs){ // datetime-local "2026-12-03T17:20" -> "2612031720"+secs
@@ -590,6 +592,40 @@ document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))_hide
 window.addEventListener('scroll',_hideTip,true);
 (function(){const b=document.getElementById('totop');if(!b)return;const upd=()=>b.classList.toggle('show',window.scrollY>300);window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();})();
 function refChip(ref){const r=(''+(ref||'')).replace(/^#/,'').trim();if(!r)return'';const num=/^\d+$/.test(r);return '<span class="d-refchip'+(num?' jumpref':'')+'"'+(num?' onclick="jumpToPrompt('+r+')" title="jump to prompt #'+r+'"':'')+'>#'+esc(r)+'</span>';}
+
+// ---- project size on disk (per-chat) ----
+// Measured lazily when you open a chat; cached client-side so the 2s poll
+// doesn't re-walk. Click the chip to re-measure. Server totals every file
+// (no exclusions) plus a database subtotal.
+const _sizeCache={};   // cwd -> {state:'loading'|'done'|'err', total, db, files, dbfiles, partial}
+function fmtBytes(n){
+  if(n==null||n<0)return'?';
+  const u=['B','KB','MB','GB','TB']; let i=0,v=n;
+  while(v>=1024&&i<u.length-1){v/=1024;i++;}
+  return (i===0?v:(v>=100?Math.round(v):v.toFixed(1)))+' '+u[i];
+}
+function ensureSize(cwd){
+  if(!cwd)return null;
+  if(_sizeCache[cwd])return _sizeCache[cwd];
+  _sizeCache[cwd]={state:'loading'};
+  fetch('/api/projectsize?cwd='+encodeURIComponent(cwd))
+    .then(r=>r.json())
+    .then(d=>{_sizeCache[cwd]=(d&&d.ok)?Object.assign({state:'done'},d):{state:'err'};renderMain();})
+    .catch(()=>{_sizeCache[cwd]={state:'err'};});
+  return _sizeCache[cwd];
+}
+window.refreshSize=cwd=>{if(!cwd)return;delete _sizeCache[cwd];ensureSize(cwd);renderMain();};
+function sizeChip(s){
+  const cwd=s.cwd||''; if(!cwd)return '';
+  const d=ensureSize(cwd);
+  let txt;
+  if(!d||d.state==='loading')txt='📁 measuring…';
+  else if(d.state!=='done')txt='📁 size n/a';
+  else txt='📁 '+fmtBytes(d.total)+(d.dbfiles?' · 🗄 '+fmtBytes(d.db):'')+(d.partial?' +':'');
+  let tip=cwd;
+  if(d&&d.state==='done')tip+='\n'+d.files+' files'+(d.dbfiles?(' · '+d.dbfiles+' database file'+(d.dbfiles>1?'s':'')+' = '+fmtBytes(d.db)):'')+(d.partial?'\n(some files were unreadable — total is a lower bound)':'')+'\nclick to re-measure';
+  return '<span class="d-size" data-c="'+esc(cwd)+'" title="'+esc(tip)+'" onclick="event.stopPropagation();refreshSize(this.dataset.c)">'+txt+'</span>';
+}
 
 // ---- hide / delete chats ----
 async function sessPost(path,id){try{await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});}catch(e){toast('Couldn’t reach the dashboard');}}
