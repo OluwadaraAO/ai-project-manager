@@ -228,7 +228,7 @@ def db():
     # migrate older DBs that predate the 'ref' column
     for tbl, col in (("notes", "ref"), ("todos", "ref"),
                      ("sessions", "cwd"), ("sessions", "hidden"),
-                     ("ops", "explanation"), ("ops", "path"),
+                     ("ops", "explanation"), ("ops", "path"), ("ops", "full"),
                      ("prompts", "understanding")):
         try:
             if col not in [r[1] for r in c.execute(
@@ -341,6 +341,7 @@ def build_state():
                         "t": o["ts"], "tool": decorate(o["tool"], raw),
                         "tgt": o["tgt"], "status": st, "err": err,
                         "path": (o["path"] if "path" in o.keys() else "") or "",
+                        "full": (o["full"] if "full" in o.keys() else "") or "",
                         "why": o["why"] or "", "diff": diff,
                         "routine": bool(o["routine"]),
                         "explanation": (o["explanation"]

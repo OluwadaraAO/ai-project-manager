@@ -234,6 +234,8 @@ li.item .dx{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px}li.i
 #notes .item:hover .dgrip,#todos .item:hover .dgrip{opacity:.55}
 .dgrip:active{cursor:grabbing}
 .item.drag{opacity:.45;background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:7px}
+/* full Bash command in op detail — wraps, keeps newlines, never clipped */
+.d-cmd{margin:0;padding:11px 16px;font-family:var(--mono);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:var(--surface-2);border-bottom:1px solid var(--border);color:var(--fg);max-height:40vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -455,16 +457,21 @@ function renderOpDetail(){
   const p=s.prompts[sel.pi], o=p.ops[sel.oi];
   const who=(o.ag==='sub'?'⤷ ':'⌂ ')+esc(o.agn||'');
   const cwd=s.cwd||'';
+  const cmd=o.full||'';                         // full untruncated command, if any
   let acts='';
   if(o.path){
     acts='<button class="d-reveal" data-p="'+esc(o.path)+'" data-c="'+esc(cwd)+'" onclick="dOpenInEditor(this.dataset.p,this.dataset.c)" title="open this file">📄 Open file</button><button class="d-reveal" data-p="'+esc(o.path)+'" data-c="'+esc(cwd)+'" onclick="dReveal(this.dataset.p,this.dataset.c)" title="open the containing folder">📂 Open file location</button>';
   }else{
-    const fp=cmdPath(o.tgt);
+    const fp=cmdPath(cmd||o.tgt);
+    if(cmd) acts+='<button class="d-reveal" onclick="dCopy(this.dataset.c)" data-c="'+esc(cmd)+'" title="copy the full command">⧉ Copy command</button>';
     if(fp){const base=fp.split(/[\\/]/).pop();
-      acts='<button class="d-reveal" data-p="'+esc(fp)+'" data-c="'+esc(cwd)+'" onclick="dOpenInEditor(this.dataset.p,this.dataset.c)" title="open the file this command refers to">📄 Open '+esc(base)+'</button>';}
+      acts+='<button class="d-reveal" data-p="'+esc(fp)+'" data-c="'+esc(cwd)+'" onclick="dOpenInEditor(this.dataset.p,this.dataset.c)" title="open the file this command refers to">📄 Open '+esc(base)+'</button>';}
   }
-  $('#main').innerHTML='<button class="d-back" onclick="dCloseOp()">← '+esc(s.title)+'</button><div class="d-page"><div class="d-pghd"><span class="d-pgtool">'+esc(o.tool)+'</span><span class="d-pgstat '+stCls(o)+'">'+stLbl(o)+'</span>'+(acts?'<span class="d-pgacts">'+acts+'</span>':'')+'</div><div class="d-pgmeta"><span class="dfile" data-f="'+esc(o.tgt)+'" title="file history" onclick="dOpenFile(this.dataset.f)">'+esc(o.tgt)+' ↗</span> · '+who+' · '+esc(o.t||'planned')+'</div><div class="d-pgask"><span class="albl" title="prompt id">#'+esc(''+(p.id||''))+'</span>'+esc(p.ask)+'</div><div class="d-why"><b>Why:</b> '+esc(o.why||'—')+'</div>'+opBody(o)+expBlock(o)+'</div>';
+  // the full command, newlines intact (not the clipped one-line row label)
+  const cmdBlock=cmd?'<pre class="d-cmd">'+esc(cmd)+'</pre>':'';
+  $('#main').innerHTML='<button class="d-back" onclick="dCloseOp()">← '+esc(s.title)+'</button><div class="d-page"><div class="d-pghd"><span class="d-pgtool">'+esc(o.tool)+'</span><span class="d-pgstat '+stCls(o)+'">'+stLbl(o)+'</span>'+(acts?'<span class="d-pgacts">'+acts+'</span>':'')+'</div><div class="d-pgmeta"><span class="dfile" data-f="'+esc(o.tgt)+'" title="file history" onclick="dOpenFile(this.dataset.f)">'+esc(o.tgt)+' ↗</span> · '+who+' · '+esc(o.t||'planned')+'</div>'+cmdBlock+'<div class="d-pgask"><span class="albl" title="prompt id">#'+esc(''+(p.id||''))+'</span>'+esc(p.ask)+'</div><div class="d-why"><b>Why:</b> '+esc(o.why||'—')+'</div>'+opBody(o)+expBlock(o)+'</div>';
 }
+window.dCopy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('Command copied');}catch(e){toast('Copy failed — select and copy manually');}};
 function renderFileHistory(){
   const items=[];
   sessions.forEach(s=>s.prompts.forEach(p=>p.ops.forEach(o=>{if(o.tgt===fview)items.push({s,p,o});})));

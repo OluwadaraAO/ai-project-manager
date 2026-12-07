@@ -125,6 +125,11 @@ def db():
             c.execute("ALTER TABLE ops ADD COLUMN path TEXT")
     except Exception:
         pass
+    try:
+        if "full" not in [r[1] for r in c.execute("PRAGMA table_info(ops)")]:
+            c.execute("ALTER TABLE ops ADD COLUMN full TEXT")
+    except Exception:
+        pass
     return c
 
 
@@ -493,6 +498,14 @@ def handle(event):
                 c.execute("UPDATE ops SET path=? WHERE tool_use_id=? AND "
                           "session_id=? AND (path IS NULL OR path='')",
                           (fp, tuid, sid))
+
+            # keep the FULL command (newlines intact) for Bash, so the detail
+            # view/copy can show it even though the row label (tgt) is clipped.
+            fullcmd = ti.get("command") if isinstance(ti, dict) else ""
+            if fullcmd and tuid:
+                c.execute("UPDATE ops SET full=? WHERE tool_use_id=? AND "
+                          "session_id=? AND (full IS NULL OR full='')",
+                          (fullcmd, tuid, sid))
 
             # Trello worker just pulled a card -> open its own dashboard section
             # so the following work groups by story, not by the /work-board
