@@ -6,7 +6,16 @@ execute with the Bash tool** — actually run it and read its output. Do **not**
 command as text and wait, and do **not** ask the user to run it for you. The user only
 watches; you do the work.
 
-Work the Trello board one card at a time until **To do** is empty or you hit a gate:
+**The plan to run:** $ARGUMENTS  (empty = the most recently edited plan)
+
+**0. Sync the approved plan to the board first.** Running `/work-board` is the user's
+approval to go live, so push the plan before working it (idempotent — it never duplicates
+cards, only syncs). **Execute** with the Bash tool:
+   `py "__REPO__/loop/push_plan.py" $ARGUMENTS`
+Read its output; if it errors (e.g. no plan, or Trello not set up), **stop and tell the user**
+— don't start working a board that isn't there.
+
+Then work the Trello board one card at a time until **To do** is empty or you hit a gate:
 
 1. Pull the next card:
    `py "__REPO__/loop/work.py" next`

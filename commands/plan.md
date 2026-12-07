@@ -69,8 +69,11 @@ This fills `created` (once), `modified` (now), and `author` (from git).
 ## Stop for approval — do NOT push
 Then:
 - Show the user a short summary: the plan name, the epics, and each story's title + one-line goal.
-- Tell them to review it and, when happy, run (by name — or with no name for the latest plan):
-  `py "__REPO__/loop/push_plan.py" "<plan name>"`
+- Tell them to review it and, when happy, **type `/work-board "<plan name>"`** (the name is
+  optional — without it the most recent plan is used). That one command pushes the plan to
+  Trello **and** starts the agent working it, so there's no separate push step.
+- (Just want to push the board without working it yet? `py "__REPO__/loop/push_plan.py" "<plan name>"`.)
 - `py "__REPO__/plans.py" list` shows every plan with its status and dates.
-- **Do not run push_plan.py yourself, and do not touch Trello.** Drafting the plan and
-  approving it are the human's gate. Make edits if they ask (then re-run the stamp), then stop.
+- **Do not push to Trello or start working yourself.** Drafting the plan and approving it are
+  the human's gate — approval is them invoking `/work-board`. Make edits if they ask (then
+  re-run the stamp), then stop.

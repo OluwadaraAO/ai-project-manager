@@ -12,7 +12,9 @@ in scope, and uses these commands to drive the board and obey the gates.
     py work.py suggest "<title>" ["why"]# file an out-of-scope idea -> Suggestions
     py work.py status                   # board summary
 
-Board = TRELLO_BOARD_ID from secrets.env.
+Board = TRELLO_BOARD_ID from secrets.env, or the board the latest plan was
+pushed to (push_plan.py stamps board_id into the plan's meta) - so a plan you
+just pushed is worked without copying its id anywhere.
 """
 import json
 import os
@@ -22,7 +24,34 @@ from pathlib import Path
 
 import trello
 
-BID = os.environ.get("TRELLO_BOARD_ID", "")
+# plans.py (named/dated plans) lives at the repo root, one level up from loop/.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+try:
+    import plans
+except Exception:
+    plans = None
+
+
+def _board_id():
+    """Which board to work. An explicit TRELLO_BOARD_ID wins; otherwise use the
+    board the latest plan was pushed to, read from that plan's meta.board_id.
+    That keeps `push_plan` -> `work` on the same board automatically."""
+    bid = os.environ.get("TRELLO_BOARD_ID", "")
+    if bid:
+        return bid
+    if plans:
+        try:
+            p = plans.latest()
+            if p:
+                meta = json.loads(Path(p).read_text(encoding="utf-8")).get("meta")
+                if isinstance(meta, dict) and meta.get("board_id"):
+                    return meta["board_id"]
+        except Exception:
+            pass
+    return ""
+
+
+BID = _board_id()
 # teams_webhook.txt lives in the sibling dashboard/ folder of this repo.
 WEBHOOK_FILE = Path(__file__).resolve().parent.parent / "dashboard" / "teams_webhook.txt"
 TAG = "\U0001f916 [agent] "   # prefix on everything the worker writes to Trello
@@ -33,7 +62,8 @@ def lists():
     global _L
     if not _L:
         if not BID:
-            sys.exit("No TRELLO_BOARD_ID set (secrets.env).")
+            sys.exit("No board to work: set TRELLO_BOARD_ID in secrets.env, or "
+                     "push a plan first (py push_plan.py) so its board is known.")
         _L = {x["name"]: x["id"] for x in trello.board_lists(BID)}
     return _L
 
