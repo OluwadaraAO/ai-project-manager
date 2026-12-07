@@ -120,38 +120,57 @@ def find_editor():
     return ""
 
 
-def open_file(path, cwd=""):
-    """Open the file itself in an editor (not run it).
+# Extensions that would RUN (with side effects) instead of opening if handed to
+# the OS default handler. These go to an editor so you VIEW them, never execute.
+RUN_EXT = {".py", ".pyw", ".bat", ".cmd", ".ps1", ".psm1", ".sh", ".exe",
+           ".com", ".scr", ".msi", ".vbs", ".vbe", ".js", ".jse", ".wsf",
+           ".wsh", ".reg", ".jar", ".app"}
 
-    Prefers a real editor so a .py opens for viewing instead of executing (see
-    find_editor). On mac/linux falls back to the default opener. On Windows with
-    no editor found it reveals the file in Explorer instead of giving up (never
-    os.startfile, which would risk running the script)."""
+
+def open_in_editor(p):
+    """Launch a configured/known editor on p. Returns True if one was found."""
+    exe = find_editor()
+    if not exe:
+        return False
+    if exe.lower().endswith(".exe"):
+        subprocess.Popen([exe, p], close_fds=True)      # GUI binary, no shell
+    else:
+        subprocess.Popen('"%s" "%s"' % (exe, p), shell=True)  # .cmd/.bat shim
+    return True
+
+
+def open_file(path, cwd=""):
+    """Open the file in whatever app the computer uses for that type.
+
+    Hands the file to the OS default handler (os.startfile on Windows, open /
+    xdg-open elsewhere) so a .csv opens in Excel, a .json/.md in your default
+    viewer, and so on. Code/script files (see RUN_EXT) would *execute* instead of
+    open, so those go to an editor to be viewed; if no editor is found they're
+    revealed in Explorer rather than run."""
     p = path or ""
     if not os.path.isabs(p) and cwd:
         p = os.path.join(cwd, p)
     p = os.path.normpath(p)
     if not os.path.exists(p):
         return False, p
-    exe = find_editor()
+    ext = os.path.splitext(p)[1].lower()
     try:
-        if exe:
-            if exe.lower().endswith(".exe"):
-                # a GUI binary (Code.exe): launch directly, no shell/console.
-                subprocess.Popen([exe, p], close_fds=True)
-            else:
-                # a .cmd/.bat shim (code.cmd): needs a shell to run.
-                subprocess.Popen('"%s" "%s"' % (exe, p), shell=True)
+        # scripts/binaries: view in an editor, never run them
+        if ext in RUN_EXT:
+            if open_in_editor(p):
+                return True, p
+            if os.name == "nt":
+                return reveal(p, cwd)   # no editor -> reveal, don't execute
+
+        # everything else: the OS default app for that file type
+        if os.name == "nt":
+            os.startfile(p)             # noqa: S606 - default handler, not a shell
             return True, p
-        if os.name != "nt":
-            opener = "open" if sys.platform == "darwin" else "xdg-open"
-            subprocess.Popen([opener, p])
-            return True, p
-        # Windows, no editor found: reveal in Explorer rather than fail outright.
-        return reveal(p, cwd)
+        opener = "open" if sys.platform == "darwin" else "xdg-open"
+        subprocess.Popen([opener, p])
+        return True, p
     except Exception:
         return False, p
-    return False, p
 
 
 def ollama(prompt):
