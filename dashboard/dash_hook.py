@@ -292,6 +292,43 @@ def touch_session(c, sid, project, state, title=None):
                    now(), now()))
 
 
+# When the Trello worker pulls a card it prints "[[APM-STORY]] <card name>".
+# We read that from the Bash output so each card becomes its own dashboard
+# section (grouped by story), instead of everything landing under the one
+# /work-board prompt the user typed.
+STORY_SENTINEL = "[[APM-STORY]]"
+
+
+def story_from_response(event):
+    """Return the card name a `work.py next` just pulled, or '' if none."""
+    resp = first(event, "tool_response", "toolResponse", "output",
+                 "stdout", default="")
+    if isinstance(resp, dict):
+        resp = " ".join(str(resp.get(k, "")) for k in
+                        ("stdout", "stderr", "output", "content", "result"))
+    resp = resp if isinstance(resp, str) else str(resp)
+    i = resp.find(STORY_SENTINEL)
+    if i < 0:
+        return ""
+    tail = resp[i + len(STORY_SENTINEL):].splitlines()
+    return tail[0].strip() if tail else ""
+
+
+def open_story_section(c, sid, event):
+    """If a card was just pulled, start a new prompt row for it so the following
+    ops group under that story. Deduped against the latest row."""
+    name = story_from_response(event)
+    if not name:
+        return
+    ask = "📋 " + clip(name, 200)
+    last = c.execute("SELECT ask FROM prompts WHERE session_id=? "
+                     "ORDER BY id DESC LIMIT 1", (sid,)).fetchone()
+    if last and last[0] == ask:
+        return
+    c.execute("INSERT INTO prompts(session_id,ask,ts) VALUES(?,?,?)",
+              (sid, ask, now()))
+
+
 def handle(event):
     name = first(event, "hook_event_name", "hook_event", default="")
     sid = first(event, "session_id", "sessionId", default="unknown")
@@ -456,6 +493,12 @@ def handle(event):
                 c.execute("UPDATE ops SET path=? WHERE tool_use_id=? AND "
                           "session_id=? AND (path IS NULL OR path='')",
                           (fp, tuid, sid))
+
+            # Trello worker just pulled a card -> open its own dashboard section
+            # so the following work groups by story, not by the /work-board
+            # prompt. (The `next` op itself stays in the prior section.)
+            if name == "PostToolUse" and tool == "Bash":
+                open_story_section(c, sid, event)
 
         elif name == "Notification":
             msg = first(event, "message", "notification", "body",

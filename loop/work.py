@@ -77,6 +77,11 @@ def cmd_next():
         return
     c = todo[0]
     trello.move_card(c["id"], lists()["Doing"])
+    # Dashboard divider: the capture hook reads this exact line and opens a new
+    # section for this card, so the dashboard groups the work by story instead
+    # of lumping it all under the one /work-board prompt. Harmless plain text if
+    # the dashboard isn't running.
+    print("[[APM-STORY]] " + c["name"])
     print("=== NOW WORKING ===")
     print("card:", c["id"])
     print("title:", c["name"])
