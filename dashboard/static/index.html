@@ -387,8 +387,10 @@ async function postDel(ids){
 }
 window.delPrompts=async ids=>{
   ids=ids.map(Number).filter(Boolean); if(!ids.length)return;
-  const word=ids.length===1?'this prompt':ids.length+' prompts';
-  if(!confirm('Delete '+word+' and all their recorded actions from the database?\n\nNotes and to-dos are kept. The rest of the chat stays. This cannot be undone (a one-deep dashboard.db.bak is saved first).'))return;
+  const one=ids.length===1;
+  const subj=one?'this 1 prompt':('these '+ids.length+' prompts');
+  const pron=one?'it':'them';
+  if(!confirm('Delete '+subj+' and only the actions recorded under '+pron+'?\n\nThe REST of this chat is kept — every other prompt, and all your notes and to-dos. A backup (dashboard.db.bak) is saved first. This cannot be undone.'))return;
   if(await postDel(ids)){ ids.forEach(i=>delSel.delete(i)); toast('Deleted '+ids.length+' prompt'+(ids.length>1?'s':'')+'.'); tick(); }
 };
 window.delSelected=()=>delPrompts([...delSel]);
