@@ -102,7 +102,7 @@ def main():
 
     print(f"\nDone — saved to {SECRETS}")
     print("Next: in Claude Code, /plan \"<your goal>\", then "
-          "py loop/push_plan.py loop/plan.json")
+          "py loop/push_plan.py   (pushes the latest plan)")
 
 
 if __name__ == "__main__":

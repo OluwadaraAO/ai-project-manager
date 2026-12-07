@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Sync an APPROVED plan (epics + stories) to a Trello board.
 
-    py push_plan.py plan.json
+    py push_plan.py                       # the most recently edited plan
+    py push_plan.py "Tariff Survey Schema" # a plan by name
+    py push_plan.py plans/my-plan.json     # or an explicit path
 
-Fully idempotent: safe to re-run every time plan.json changes. It matches
+Fully idempotent: safe to re-run every time the plan changes. It matches
 cards by title across ALL lanes and:
   - creates the board / standard lists / epic labels only if missing;
   - adds a card to 'To do' for any story that isn't on the board yet;
@@ -22,20 +24,31 @@ from pathlib import Path
 
 import trello
 
+# plans.py (named/dated plans) lives at the repo root, one level up from loop/.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import plans   # noqa: E402
+
 LISTS = ["Suggestions", "To do", "Doing", "Done", "Blocked"]
 
 
+def _meta(plan):
+    m = plan.get("meta")
+    return m if isinstance(m, dict) else {}
+
+
 def ensure_board(plan):
-    bid = plan.get("board_id") or os.environ.get("TRELLO_BOARD_ID")
+    meta = _meta(plan)
+    bid = (meta.get("board_id") or plan.get("board_id")
+           or os.environ.get("TRELLO_BOARD_ID"))
     if bid:
         return bid
-    name = plan.get("board", "AI Project Manager")
+    name = meta.get("name") or plan.get("board", "AI Project Manager")
     org = plan.get("workspace") or os.environ.get("TRELLO_WORKSPACE") or None
     b = trello.create_board(name, org)
     print("created board:", name,
           ("in workspace " + org) if org else "(personal - no workspace set)",
           "->", b.get("shortUrl") or b["id"])
-    print(">>> reuse it: add to secrets.env   TRELLO_BOARD_ID=%s" % b["id"])
+    # the id is saved into the plan's meta below, so later pushes reuse the board
     return b["id"]
 
 
@@ -120,9 +133,14 @@ def sync_steps(card_id, steps):
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit("usage: py push_plan.py plan.json")
-    plan = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+    plan_path = plans.resolve(arg)
+    if not plan_path:
+        if arg:
+            sys.exit("no plan matched %r. Try: py plans.py list" % arg)
+        sys.exit("no plans found. Draft one with /plan, then push.")
+    print("plan:", plan_path)
+    plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     bid = ensure_board(plan)
     lists = ensure_lists(bid)
     labels = ensure_labels(bid, plan.get("epics", []))
@@ -162,6 +180,14 @@ def main():
 
     print("done - synced %d stories: %d new, %d updated, %d unchanged."
           % (added + updated + unchanged, added, updated, unchanged))
+
+    # record that this plan is live on Trello, and which board, so the plan file
+    # keeps its own history (status + board id + a fresh 'modified' time).
+    try:
+        plans.stamp(plan_path, status="pushed", board_id=bid)
+        print("plan marked 'pushed' (board %s) in %s" % (bid, plan_path.name))
+    except Exception as e:
+        print("note: couldn't stamp the plan file (%s)" % e)
 
 
 if __name__ == "__main__":

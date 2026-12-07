@@ -172,11 +172,14 @@ writes `secrets.env`, verifies it, and lets you pick a workspace. Or do it by ha
    so teammates can see the board.
 
 **Use it:**
-1. In Claude Code, type `/plan <your goal>` — it drafts `loop/plan.json` (epics → stories,
-   each with steps, acceptance criteria, scope and guardrails) and **stops for your approval**.
-2. Review it, then push the board: `py loop/push_plan.py loop/plan.json`
-   (safe to re-run — it syncs in place and never duplicates cards). The first run prints a
-   `TRELLO_BOARD_ID=...`; add it to `secrets.env` so later pushes reuse the same board.
+1. In Claude Code, type `/plan <your goal>` — it drafts a **named plan** in `plans/<name>.json`
+   (epics → stories, each with steps, acceptance criteria, scope and guardrails) and **stops for
+   your approval**. Plans are kept, not overwritten: each carries a `meta` block with its name,
+   author, created/last-modified dates, and status. `py plans.py list` shows them all.
+2. Review it, then push the board — **by name**, or with no name for the most recent plan:
+   `py loop/push_plan.py "<plan name>"`  (safe to re-run — it syncs in place and never
+   duplicates cards). The board id is saved back into the plan's `meta`, and its status flips to
+   `pushed`, so later pushes reuse the same board automatically — nothing to copy by hand.
 3. Type `/work-board` — the agent pulls each card, works it **in scope**, ticks the steps,
    and moves it to Done. It **blocks and asks** (with a Teams ping if set up) on anything
    risky or unclear; out-of-scope ideas go to a **Suggestions** list. To unblock, answer the
@@ -198,12 +201,13 @@ the rest of the dashboard is unaffected.
 Everything runs on `127.0.0.1`. These stay on your machine and are **git-ignored**, so a
 fork never carries your data or secrets:
 `loop/secrets.env` · `dashboard/teams_webhook.txt` · `dashboard/dashboard.db` ·
-`loop/plan.json` · `dashboard/untracked_sessions.txt`.
+`plans/*.json` (your plans) · `dashboard/untracked_sessions.txt`.
 
 ## 8. Layout — every file
 ```
 setup.bat / setup.command     double-click installer (core + guided add-ons)
 install.py                    wires hooks + commands + desktop icon (--uninstall reverses it)
+plans.py                      named/dated plans: list them, stamp meta, find by name
 README.md                     this guide + the previews above
 .gitignore / .gitattributes   keep secrets/data out of git; LF endings for the shell launcher
 
@@ -218,17 +222,19 @@ dashboard/                    the "watch" tool
 
 loop/                         the "act" tool (Trello)
   trello.py                   minimal Trello REST client
-  push_plan.py                plan.json -> board (idempotent re-sync)
+  push_plan.py                a plan -> board (idempotent re-sync); finds plans by name
   work.py                     the gated worker CLI
   setup_trello.py             guided Trello setup — writes & verifies secrets.env
   WORKER.md                   the worker's playbook + safety gates
   plan.example.json           an example plan to copy
   secrets.env.example         copy -> secrets.env
 
+plans/                        your named plans (plans/<name>.json); .gitkeep holds the folder
+
 commands/plan.md · work-board.md    /plan + /work-board templates (install.py installs them)
 .claude/commands/setup.md           the optional AI /setup command (works on a fresh clone)
 docs/*.png · *.svg                  the preview images used above
 ```
 Created on your machine and **git-ignored** (never committed): `dashboard/dashboard.db` ·
-`dashboard/untracked_sessions.txt` · `loop/plan.json` · `loop/secrets.env` ·
+`dashboard/untracked_sessions.txt` · `plans/*.json` · `loop/secrets.env` ·
 `dashboard/teams_webhook.txt`.

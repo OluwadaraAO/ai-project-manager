@@ -9,6 +9,7 @@ dashboard/dashboard.db-wal
 dashboard/dashboard.db.bak
 dashboard/untracked_sessions.txt
 loop/plan.json
+plans/*.json
 
 # caches
 __pycache__/
