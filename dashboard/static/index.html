@@ -431,12 +431,33 @@ function undBlock(p){
   // The agent's OWN words — shown quietly under the prompt, no label needed.
   return '<div class="d-und">'+esc(p.understanding)+'</div>';
 }
+// Best-effort: pull the first real file path out of a shell command (quoted
+// segment or bare token ending in a .ext), so a Bash box that runs/reads a file
+// can offer to open it. Returns '' when the command names no file (cd, git, a
+// pipe), so no misleading button appears.
+function cmdPath(cmd){
+  cmd=cmd||''; const cands=[]; let m;
+  const q=/["']([^"']+)["']/g;
+  while((m=q.exec(cmd))) cands.push(m[1]);
+  (cmd.match(/[^\s"'|;&><]+/g)||[]).forEach(t=>cands.push(t));
+  const f=cands.find(c=>/\.[A-Za-z0-9]{1,6}$/.test(c));
+  return f?f.trim():'';
+}
 function renderOpDetail(){
   const s=sessions.find(x=>x.id===view);
   if(!s||!s.prompts[sel.pi]||!s.prompts[sel.pi].ops[sel.oi]){sel=null;return renderFocus();}
   const p=s.prompts[sel.pi], o=p.ops[sel.oi];
   const who=(o.ag==='sub'?'⤷ ':'⌂ ')+esc(o.agn||'');
-  $('#main').innerHTML='<button class="d-back" onclick="dCloseOp()">← '+esc(s.title)+'</button><div class="d-page"><div class="d-pghd"><span class="d-pgtool">'+esc(o.tool)+'</span><span class="d-pgstat '+stCls(o)+'">'+stLbl(o)+'</span></div><div class="d-pgmeta"><span class="dfile" data-f="'+esc(o.tgt)+'" title="file history" onclick="dOpenFile(this.dataset.f)">'+esc(o.tgt)+' ↗</span> · '+who+' · '+esc(o.t||'planned')+'</div><div class="d-pgask"><span class="albl" title="prompt id">#'+esc(''+(p.id||''))+'</span>'+esc(p.ask)+'</div><div class="d-why"><b>Why:</b> '+esc(o.why||'—')+'</div>'+opBody(o)+expBlock(o)+'</div>';
+  const cwd=s.cwd||'';
+  let acts='';
+  if(o.path){
+    acts='<button class="d-reveal" data-p="'+esc(o.path)+'" data-c="'+esc(cwd)+'" onclick="dOpenInEditor(this.dataset.p,this.dataset.c)" title="open this file">📄 Open file</button><button class="d-reveal" data-p="'+esc(o.path)+'" data-c="'+esc(cwd)+'" onclick="dReveal(this.dataset.p,this.dataset.c)" title="open the containing folder">📂 Open file location</button>';
+  }else{
+    const fp=cmdPath(o.tgt);
+    if(fp){const base=fp.split(/[\\/]/).pop();
+      acts='<button class="d-reveal" data-p="'+esc(fp)+'" data-c="'+esc(cwd)+'" onclick="dOpenInEditor(this.dataset.p,this.dataset.c)" title="open the file this command refers to">📄 Open '+esc(base)+'</button>';}
+  }
+  $('#main').innerHTML='<button class="d-back" onclick="dCloseOp()">← '+esc(s.title)+'</button><div class="d-page"><div class="d-pghd"><span class="d-pgtool">'+esc(o.tool)+'</span><span class="d-pgstat '+stCls(o)+'">'+stLbl(o)+'</span>'+(acts?'<span class="d-pgacts">'+acts+'</span>':'')+'</div><div class="d-pgmeta"><span class="dfile" data-f="'+esc(o.tgt)+'" title="file history" onclick="dOpenFile(this.dataset.f)">'+esc(o.tgt)+' ↗</span> · '+who+' · '+esc(o.t||'planned')+'</div><div class="d-pgask"><span class="albl" title="prompt id">#'+esc(''+(p.id||''))+'</span>'+esc(p.ask)+'</div><div class="d-why"><b>Why:</b> '+esc(o.why||'—')+'</div>'+opBody(o)+expBlock(o)+'</div>';
 }
 function renderFileHistory(){
   const items=[];
