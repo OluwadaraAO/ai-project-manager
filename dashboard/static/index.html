@@ -228,6 +228,12 @@ li.item .dx{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px}li.i
 #totop{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9998;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg);box-shadow:var(--shadow);cursor:pointer;font-size:18px;line-height:1;display:grid;place-items:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s}
 #totop.show{opacity:.92;transform:none;pointer-events:auto}
 #totop:hover{opacity:1;border-color:var(--accent);color:var(--accent)}
+/* drag-to-reorder notes / to-dos */
+#notes .item,#todos .item{cursor:default}
+.dgrip{flex:0 0 auto;cursor:grab;color:var(--faint);font-size:12px;line-height:1;letter-spacing:-3px;padding-right:3px;user-select:none;opacity:0;transition:opacity .12s}
+#notes .item:hover .dgrip,#todos .item:hover .dgrip{opacity:.55}
+.dgrip:active{cursor:grabbing}
+.item.drag{opacity:.45;background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:7px}
 </style>
 </head>
 <body>
@@ -583,7 +589,7 @@ window.delChat=async id=>{const h=hiddenList.find(x=>x.id===id);const title=h?h.
 window.toggleHidden=()=>{showHidden=!showHidden;renderOverview();};
 
 function renderNotes(){
-  $('#notes').innerHTML=notes.map(n=>'<li class="item"><span class="db">'+esc(n.body)+'<span class="nmeta">'+refChip(n.ref)+(n.tag?'<span class="d-tagchip">'+esc(n.tag)+'</span>':'')+'<time>'+esc(n.when)+'</time></span></span><span class="dx" onclick="delNote('+n.id+')">✕</span></li>').join('')||'<div class="d-empty">No notes yet.</div>';
+  $('#notes').innerHTML=notes.map(n=>'<li class="item" draggable="true" data-id="'+n.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><span class="db">'+esc(n.body)+'<span class="nmeta">'+refChip(n.ref)+(n.tag?'<span class="d-tagchip">'+esc(n.tag)+'</span>':'')+'<time>'+esc(n.when)+'</time></span></span><span class="dx" onclick="delNote('+n.id+')">✕</span></li>').join('')||'<div class="d-empty">No notes yet.</div>';
 }
 async function addNote(){
   const b=$('#noteIn').value.trim(); if(!b)return;
@@ -593,18 +599,44 @@ async function addNote(){
 }
 window.delNote=async id=>{await fetch('/api/notes/'+id,{method:'DELETE'});tick();};
 function renderTodos(){
-  $('#todos').innerHTML=todos.map(t=>'<li class="item '+(t.done?'done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTodo('+t.id+',this.checked)"><span class="db">'+esc(t.body)+(t.ref?' '+refChip(t.ref):'')+'</span><span class="dx" onclick="delTodo('+t.id+')">✕</span></li>').join('')||'<div class="d-empty">Nothing to do.</div>';
+  $('#todos').innerHTML=todos.map(t=>'<li class="item '+(t.done?'done':'')+'" draggable="true" data-id="'+t.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTodo('+t.id+',this.checked)"><span class="db">'+esc(t.body)+(t.ref?' '+refChip(t.ref):'')+'</span><span class="dx" onclick="delTodo('+t.id+')">✕</span></li>').join('')||'<div class="d-empty">Nothing to do.</div>';
 }
 async function addTodo(){const i=$('#todoIn');if(!i.value.trim())return;await fetch('/api/todos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:i.value.trim(),ref:$('#todoRef').value.trim()})});i.value='';$('#todoRef').value='';tick();}
 window.toggleTodo=async(id,done)=>{await fetch('/api/todos/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({done})});tick();};
 window.delTodo=async id=>{await fetch('/api/todos/'+id,{method:'DELETE'});tick();};
+
+// ---- drag to reorder notes / to-dos ----
+let _dragEl=null, _dragging=false;
+function _dragAfter(ul,y){
+  const els=[...ul.querySelectorAll('li.item:not(.drag)')];
+  let res=null, closest=-Infinity;
+  els.forEach(el=>{const b=el.getBoundingClientRect();const off=y-b.top-b.height/2;
+    if(off<0 && off>closest){closest=off;res=el;}});
+  return res;
+}
+function initSortable(ul,endpoint){
+  ul.addEventListener('dragstart',e=>{const li=e.target.closest('li.item');if(!li)return;
+    _dragEl=li;_dragging=true;li.classList.add('drag');e.dataTransfer.effectAllowed='move';});
+  ul.addEventListener('dragover',e=>{if(!_dragEl||_dragEl.parentNode!==ul)return;
+    e.preventDefault();const after=_dragAfter(ul,e.clientY);
+    if(after==null)ul.appendChild(_dragEl);else ul.insertBefore(_dragEl,after);});
+  ul.addEventListener('dragend',async()=>{if(!_dragEl)return;
+    _dragEl.classList.remove('drag');_dragEl=null;_dragging=false;
+    const ids=[...ul.querySelectorAll('li.item')].map(li=>+li.dataset.id).filter(Boolean);
+    try{await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});}
+    catch(e){toast('Couldn’t save the new order');}
+    tick();});
+}
+initSortable($('#notes'),'/api/notes/reorder');
+initSortable($('#todos'),'/api/todos/reorder');
 
 async function tick(){
   try{
     const r=await fetch('/api/state'); const d=await r.json();
     sessions=d.sessions; notes=d.notes; todos=d.todos||[]; hiddenList=d.hidden||[];
     $('#dot').classList.remove('stale'); $('#updated').textContent='updated '+d.ts;
-    renderNotes(); renderTodos(); renderMain();
+    if(!_dragging){ renderNotes(); renderTodos(); }  // don't yank the list mid-drag
+    renderMain();
   }catch(e){ $('#dot').classList.add('stale'); $('#updated').textContent='disconnected'; }
 }
 $('#impOnly').addEventListener('change',e=>{impOnly=e.target.checked;renderMain();});

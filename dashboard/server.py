@@ -236,6 +236,17 @@ def db():
                 c.execute("ALTER TABLE %s ADD COLUMN %s TEXT" % (tbl, col))
         except Exception:
             pass
+    # 'ord' = manual drag-to-reorder position (lower = higher in the list).
+    # On first add, backfill from the current newest-first display order.
+    for tbl in ("notes", "todos"):
+        try:
+            if "ord" not in [r[1] for r in c.execute(
+                    "PRAGMA table_info(%s)" % tbl)]:
+                c.execute("ALTER TABLE %s ADD COLUMN ord REAL" % tbl)
+                c.execute("UPDATE {t} SET ord=(SELECT COUNT(*) FROM {t} b "
+                          "WHERE b.id > {t}.id)".format(t=tbl))
+        except Exception:
+            pass
     # 'notified' tracks which blocks have already pinged Teams. New rows default
     # to 0 (unseen); on first add, backfill existing rows to 1 so we never alert
     # on history.
@@ -361,11 +372,12 @@ def build_state():
             })
         notes = [dict(id=n["id"], body=n["body"], when=n["whentxt"],
                       tag=n["tag"] or "", ref=(n["ref"] or ""))
-                 for n in c.execute("SELECT * FROM notes ORDER BY id DESC")]
+                 for n in c.execute(
+                     "SELECT * FROM notes ORDER BY ord ASC, id DESC")]
         todos = [dict(id=t["id"], body=t["body"], done=bool(t["done"]),
                       ref=(t["ref"] or ""))
                  for t in c.execute(
-                     "SELECT * FROM todos ORDER BY done ASC, id DESC")]
+                     "SELECT * FROM todos ORDER BY ord ASC, id DESC")]
     # drop sessions that have no visible ops yet
     out = [s for s in out if s["prompts"]]
     return {"sessions": out, "hidden": hidden_out, "notes": notes,
@@ -416,8 +428,11 @@ class H(BaseHTTPRequestHandler):
                 cur = c.execute(
                     "INSERT INTO notes(body,whentxt,tag,ref) VALUES(?,?,?,?)",
                     (body, when, tag, ref))
+                nid = cur.lastrowid
+                c.execute("UPDATE notes SET ord=(SELECT COALESCE(MIN(ord),0)-1 "
+                          "FROM notes WHERE id<>?) WHERE id=?", (nid, nid))
                 c.commit()
-            return self._send(200, json.dumps({"id": cur.lastrowid}))
+            return self._send(200, json.dumps({"id": nid}))
         if self.path == "/api/todos":
             body = (data.get("body") or "").strip()
             if not body:
@@ -427,8 +442,23 @@ class H(BaseHTTPRequestHandler):
                 cur = c.execute(
                     "INSERT INTO todos(body,done,created_at,ref) VALUES(?,0,?,?)",
                     (body, datetime.now().strftime("%y%m%d · %H:%M"), ref))
+                tid = cur.lastrowid
+                c.execute("UPDATE todos SET ord=(SELECT COALESCE(MIN(ord),0)-1 "
+                          "FROM todos WHERE id<>?) WHERE id=?", (tid, tid))
                 c.commit()
-            return self._send(200, json.dumps({"id": cur.lastrowid}))
+            return self._send(200, json.dumps({"id": tid}))
+        if self.path in ("/api/notes/reorder", "/api/todos/reorder"):
+            tbl = "notes" if "notes" in self.path else "todos"
+            ids = data.get("ids") or []
+            try:
+                ids = [int(x) for x in ids]
+            except Exception:
+                return self._send(400, '{"error":"bad ids"}')
+            with _lock, db() as c:
+                for i, rid in enumerate(ids):
+                    c.execute("UPDATE %s SET ord=? WHERE id=?" % tbl, (i, rid))
+                c.commit()
+            return self._send(200, json.dumps({"ok": True, "n": len(ids)}))
         if self.path == "/api/reveal":
             ok, used = reveal((data.get("path") or "").strip(),
                               (data.get("cwd") or "").strip())
