@@ -159,6 +159,7 @@ ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px
 li.item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45}
 li.item .db{flex:1;min-width:0;word-break:break-word}
 li.item .dx{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px}li.item .dx:hover{color:var(--bad)}
+li.item .dc{color:var(--faint);cursor:pointer;flex:0 0 auto;padding:1px 3px;font-size:12px;opacity:0;transition:opacity .12s}li.item:hover .dc{opacity:.6}li.item .dc:hover{color:var(--accent);opacity:1}
 .nmeta{display:flex;gap:7px;align-items:center;margin-top:3px;flex-wrap:wrap}
 .nmeta time{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
 .d-tagchip{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);padding:1px 7px;border-radius:999px}
@@ -471,7 +472,7 @@ function renderOpDetail(){
   const cmdBlock=cmd?'<pre class="d-cmd">'+esc(cmd)+'</pre>':'';
   $('#main').innerHTML='<button class="d-back" onclick="dCloseOp()">← '+esc(s.title)+'</button><div class="d-page"><div class="d-pghd"><span class="d-pgtool">'+esc(o.tool)+'</span><span class="d-pgstat '+stCls(o)+'">'+stLbl(o)+'</span>'+(acts?'<span class="d-pgacts">'+acts+'</span>':'')+'</div><div class="d-pgmeta"><span class="dfile" data-f="'+esc(o.tgt)+'" title="file history" onclick="dOpenFile(this.dataset.f)">'+esc(o.tgt)+' ↗</span> · '+who+' · '+esc(o.t||'planned')+'</div>'+cmdBlock+'<div class="d-pgask"><span class="albl" title="prompt id">#'+esc(''+(p.id||''))+'</span>'+esc(p.ask)+'</div><div class="d-why"><b>Why:</b> '+esc(o.why||'—')+'</div>'+opBody(o)+expBlock(o)+'</div>';
 }
-window.dCopy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('Command copied');}catch(e){toast('Copy failed — select and copy manually');}};
+window.dCopy=async(txt,label)=>{try{await navigator.clipboard.writeText(txt);toast((label||'Command')+' copied');}catch(e){toast('Copy failed — select and copy manually');}};
 function renderFileHistory(){
   const items=[];
   sessions.forEach(s=>s.prompts.forEach(p=>p.ops.forEach(o=>{if(o.tgt===fview)items.push({s,p,o});})));
@@ -596,7 +597,7 @@ window.delChat=async id=>{const h=hiddenList.find(x=>x.id===id);const title=h?h.
 window.toggleHidden=()=>{showHidden=!showHidden;renderOverview();};
 
 function renderNotes(){
-  $('#notes').innerHTML=notes.map(n=>'<li class="item" draggable="true" data-id="'+n.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><span class="db">'+esc(n.body)+'<span class="nmeta">'+refChip(n.ref)+(n.tag?'<span class="d-tagchip">'+esc(n.tag)+'</span>':'')+'<time>'+esc(n.when)+'</time></span></span><span class="dx" onclick="delNote('+n.id+')">✕</span></li>').join('')||'<div class="d-empty">No notes yet.</div>';
+  $('#notes').innerHTML=notes.map(n=>'<li class="item" draggable="true" data-id="'+n.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><span class="db">'+esc(n.body)+'<span class="nmeta">'+refChip(n.ref)+(n.tag?'<span class="d-tagchip">'+esc(n.tag)+'</span>':'')+'<time>'+esc(n.when)+'</time></span></span><span class="dc" title="copy note" onclick="dCopy(this.dataset.c,\'Note\')" data-c="'+esc(n.body)+'">⧉</span><span class="dx" onclick="delNote('+n.id+')">✕</span></li>').join('')||'<div class="d-empty">No notes yet.</div>';
 }
 async function addNote(){
   const b=$('#noteIn').value.trim(); if(!b)return;
@@ -606,7 +607,7 @@ async function addNote(){
 }
 window.delNote=async id=>{await fetch('/api/notes/'+id,{method:'DELETE'});tick();};
 function renderTodos(){
-  $('#todos').innerHTML=todos.map(t=>'<li class="item '+(t.done?'done':'')+'" draggable="true" data-id="'+t.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTodo('+t.id+',this.checked)"><span class="db">'+esc(t.body)+(t.ref?' '+refChip(t.ref):'')+'</span><span class="dx" onclick="delTodo('+t.id+')">✕</span></li>').join('')||'<div class="d-empty">Nothing to do.</div>';
+  $('#todos').innerHTML=todos.map(t=>'<li class="item '+(t.done?'done':'')+'" draggable="true" data-id="'+t.id+'"><span class="dgrip" title="drag to reorder">⋮⋮</span><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTodo('+t.id+',this.checked)"><span class="db">'+esc(t.body)+(t.ref?' '+refChip(t.ref):'')+'</span><span class="dc" title="copy to-do" onclick="dCopy(this.dataset.c,\'To-do\')" data-c="'+esc(t.body)+'">⧉</span><span class="dx" onclick="delTodo('+t.id+')">✕</span></li>').join('')||'<div class="d-empty">Nothing to do.</div>';
 }
 async function addTodo(){const i=$('#todoIn');if(!i.value.trim())return;await fetch('/api/todos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:i.value.trim(),ref:$('#todoRef').value.trim()})});i.value='';$('#todoRef').value='';tick();}
 window.toggleTodo=async(id,done)=>{await fetch('/api/todos/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({done})});tick();};
