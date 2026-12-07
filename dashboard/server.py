@@ -85,22 +85,53 @@ def reveal(path, cwd=""):
         return False, p
 
 
+def find_editor():
+    """Locate a code editor without relying only on PATH.
+
+    $AGENT_DASH_EDITOR wins; then code / codium / subl on PATH; then, on Windows,
+    the usual VS Code / VSCodium install locations (so it works even when the
+    'code' command was never added to PATH). Returns '' if none found."""
+    ed = os.environ.get("AGENT_DASH_EDITOR", "").strip()
+    if ed:
+        return ed
+    for name in ("code", "codium", "subl"):
+        w = shutil.which(name)
+        if w:
+            return w
+    if os.name == "nt":
+        bases = [os.environ.get("LOCALAPPDATA", ""),
+                 os.environ.get("ProgramFiles", ""),
+                 os.environ.get("ProgramFiles(x86)", "")]
+        rel = [("Programs", "Microsoft VS Code", "bin", "code.cmd"),
+               ("Microsoft VS Code", "bin", "code.cmd"),
+               ("Microsoft VS Code", "Code.exe"),
+               ("Programs", "Microsoft VS Code", "Code.exe"),
+               ("Programs", "VSCodium", "bin", "codium.cmd"),
+               ("Programs", "VSCodium", "VSCodium.exe")]
+        for base in bases:
+            if not base:
+                continue
+            for parts in rel:
+                c = os.path.join(base, *parts)
+                if os.path.exists(c):
+                    return c
+    return ""
+
+
 def open_file(path, cwd=""):
     """Open the file itself in an editor (not run it).
 
-    Prefers a real editor so a .py opens for viewing instead of executing:
-    $AGENT_DASH_EDITOR, else VS Code / VSCodium / Sublime on PATH. On mac/linux
-    falls back to the default opener. On Windows with no editor found it gives
-    up (rather than risk os.startfile running the script)."""
+    Prefers a real editor so a .py opens for viewing instead of executing (see
+    find_editor). On mac/linux falls back to the default opener. On Windows with
+    no editor found it reveals the file in Explorer instead of giving up (never
+    os.startfile, which would risk running the script)."""
     p = path or ""
     if not os.path.isabs(p) and cwd:
         p = os.path.join(cwd, p)
     p = os.path.normpath(p)
     if not os.path.exists(p):
         return False, p
-    editor = os.environ.get("AGENT_DASH_EDITOR", "").strip()
-    exe = editor or shutil.which("code") or shutil.which("codium") \
-        or shutil.which("subl")
+    exe = find_editor()
     try:
         if exe:
             # shell=True so a Windows "code.cmd" shim runs; both parts quoted.
@@ -110,6 +141,8 @@ def open_file(path, cwd=""):
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             subprocess.Popen([opener, p])
             return True, p
+        # Windows, no editor found: reveal in Explorer rather than fail outright.
+        return reveal(p, cwd)
     except Exception:
         return False, p
     return False, p
