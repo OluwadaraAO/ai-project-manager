@@ -536,7 +536,7 @@ function fileish(t){t=''+(t||'');return /[\\/]/.test(t)||/\.[A-Za-z0-9]{1,6}$/.t
 function baseTool(t){return (''+t).replace(/^[^A-Za-z]+/,'');}
 function locate(pid){for(let si=0;si<sessions.length;si++){const pi=sessions[si].prompts.findIndex(p=>''+p.id===''+pid);if(pi>=0)return{si,pi,sid:sessions[si].id};}return null;}
 window.jumpToPrompt=pid=>{const L=locate(pid);if(!L)return;_in();view=L.sid;sel=null;gview=null;fview=null;renderMain();requestAnimationFrame(()=>{const el=document.getElementById('prow-'+pid);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}else window.scrollTo(0,0);});};
-window.jumpLatest=()=>{let best=null;sessions.forEach(s=>s.prompts.forEach(p=>{if(best===null||(+p.id)>best)best=+p.id;}));if(best!==null)jumpToPrompt(best);};
+window.jumpLatest=()=>{let best=null;const scope=view?sessions.filter(s=>s.id===view):sessions;scope.forEach(s=>s.prompts.forEach(p=>{if(best===null||(+p.id)>best)best=+p.id;}));if(best!==null)jumpToPrompt(best);};
 window.jumpToAction=t=>{let pid=null;sessions.forEach(s=>s.prompts.forEach(p=>p.ops.forEach(o=>{if(baseTool(o.tool)===t)pid=p.id;})));if(pid!==null)jumpToPrompt(pid);};
 window.jumpToChat=id=>{_in();view=id;sel=null;gview=null;fview=null;renderMain();window.scrollTo(0,0);};
 window.jumpToDate=d=>{
