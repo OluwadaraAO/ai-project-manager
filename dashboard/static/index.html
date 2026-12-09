@@ -109,6 +109,11 @@ h2.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 .d-op.err{border-left-color:var(--bad)}.d-op.err .oo{color:var(--bad);font-weight:600}
 .d-op.grp{box-shadow:3px 3px 0 var(--surface-2)}
 .d-op .grpn{font-weight:700;color:var(--accent)}
+/* the box you just came back out of — stays marked so you don't lose your place */
+.d-op.lastopened{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));position:relative;overflow:visible}
+.d-op.lastopened::after{content:"↩ you were here";position:absolute;top:-8px;right:6px;z-index:2;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.3px;color:#fff;background:var(--accent);padding:1px 6px;border-radius:999px;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.d-op.lastopened{animation:backpulse .9s ease-out}}
+@keyframes backpulse{0%{outline-color:transparent;background:color-mix(in srgb,var(--accent) 34%,var(--surface))}100%{outline-color:var(--accent)}}
 .d-empty{color:var(--faint);font-size:12.5px;padding:3px 2px}
 
 .d-page{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:var(--shadow)}
@@ -285,6 +290,7 @@ const LANES=['do','doing','done','blocked'];
 const IMP=new Set(['change','error','attention']);
 let sessions=[], notes=[], todos=[], hiddenList=[];
 let impOnly=false, view=null, sel=null, fview=null, trayOpen=false, gview=null, showHidden=false;
+let lastBox=null;  // key of the op/group box you last opened — stays marked on return so you don't lose your place
 let explainingId=null, explainErr=null;
 let delSel=new Set();                 // prompt ids ticked for multi-delete
 let delRange={on:false,from:'',to:''}; // time-range delete panel state
@@ -311,12 +317,14 @@ function laneHTML(ops,status,si,pi){
   const cards=groups.map(g=>{
     if(g.items.length===1){
       const x=g.items[0], o=x.o, when=(o.t||'next').split('· ').pop().trim();
-      return '<div class="d-op '+status+(o.err?' err':'')+'" onclick="dOpen('+si+','+pi+','+x.oi+')"><span class="ot">'+esc(when)+'</span><span class="oo" title="'+esc(o.tool)+'">'+agi(o)+esc(o.tool)+'</span><span class="of" data-tip="'+esc(o.tgt)+'">'+esc(o.tgt)+'</span></div>';
+      const lb=(lastBox==='op:'+pi+':'+x.oi)?' lastopened':'';
+      return '<div class="d-op '+status+(o.err?' err':'')+lb+'" onclick="dOpen('+si+','+pi+','+x.oi+')"><span class="ot">'+esc(when)+'</span><span class="oo" title="'+esc(o.tool)+'">'+agi(o)+esc(o.tool)+'</span><span class="of" data-tip="'+esc(o.tgt)+'">'+esc(o.tgt)+'</span></div>';
     }
     const n=g.items.length, t0=g.items[0].o.t, t1=g.items[n-1].o.t;
     const rng=(t0&&t1)?(t0===t1?esc((''+t0).slice(-8)):esc((''+t0).slice(-8))+' – '+esc((''+t1).slice(-8))):esc(((''+(t1||t0)).slice(-8))||'');
     const sub=g.mode==='file'?g.tgt:(n+' runs · latest: '+g.tgt);
-    return '<div class="d-op '+status+(g.items.some(x=>x.o.err)?' err':'')+' grp" data-pi="'+pi+'" data-st="'+status+'" data-tool="'+esc(g.tool)+'" data-tgt="'+esc(g.tgt)+'" data-mode="'+g.mode+'" onclick="dGroup(this)"><span class="ot">'+rng+'</span><span class="oo" title="'+esc(g.tool)+'">'+agi(g)+esc(g.tool)+' <span class="grpn">×'+n+'</span></span><span class="of" data-tip="'+esc(g.tgt)+'">'+esc(sub)+'</span></div>';
+    const glb=(lastBox==='grp:'+pi+':'+status+':'+g.tool+':'+g.tgt)?' lastopened':'';
+    return '<div class="d-op '+status+(g.items.some(x=>x.o.err)?' err':'')+' grp'+glb+'" data-pi="'+pi+'" data-st="'+status+'" data-tool="'+esc(g.tool)+'" data-tgt="'+esc(g.tgt)+'" data-mode="'+g.mode+'" onclick="dGroup(this)"><span class="ot">'+rng+'</span><span class="oo" title="'+esc(g.tool)+'">'+agi(g)+esc(g.tool)+' <span class="grpn">×'+n+'</span></span><span class="of" data-tip="'+esc(g.tgt)+'">'+esc(sub)+'</span></div>';
   }).join('');
   return '<div class="d-lane '+status+'"><div class="d-lanehd">'+status.toUpperCase()+'</div>'+cards+'</div>';
 }
@@ -511,13 +519,15 @@ let scrollStack=[];
 function _in(){ scrollStack.push(window.scrollY||window.pageYOffset||0); }
 function _out(){ const y=scrollStack.pop()||0; requestAnimationFrame(()=>window.scrollTo(0,y)); }
 function _top(){ window.scrollTo(0,0); }
-window.dOpen=(si,pi,oi)=>{_in();view=sessions[si].id;sel={pi,oi};gview=null;renderMain();_top();};
-window.dCloseOp=()=>{sel=null;renderMain();_out();};
-window.dFocus=id=>{_in();view=id;sel=null;gview=null;renderMain();_top();};
-window.dUnfocus=()=>{view=null;sel=null;gview=null;renderMain();_out();};
-window.dFocusOp=(si,pi,oi)=>{_in();view=sessions[si].id;sel={pi,oi};gview=null;renderMain();_top();};
-window.dGroup=el=>{_in();sel=null;gview={pi:+el.dataset.pi,status:el.dataset.st,tool:el.dataset.tool,tgt:el.dataset.tgt,mode:el.dataset.mode};renderMain();_top();};
-window.dCloseGroup=()=>{gview=null;renderMain();_out();};
+// bring the box you came back out of into view (it's marked .lastopened by render)
+function _showLast(){ requestAnimationFrame(()=>{const el=document.querySelector('.d-op.lastopened');if(el){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>window.innerHeight-10)el.scrollIntoView({behavior:'smooth',block:'center'});}}); }
+window.dOpen=(si,pi,oi)=>{_in();view=sessions[si].id;sel={pi,oi};gview=null;lastBox='op:'+pi+':'+oi;renderMain();_top();};
+window.dCloseOp=()=>{sel=null;renderMain();_out();_showLast();};
+window.dFocus=id=>{_in();view=id;sel=null;gview=null;lastBox=null;renderMain();_top();};
+window.dUnfocus=()=>{view=null;sel=null;gview=null;lastBox=null;renderMain();_out();};
+window.dFocusOp=(si,pi,oi)=>{_in();view=sessions[si].id;sel={pi,oi};gview=null;lastBox='op:'+pi+':'+oi;renderMain();_top();};
+window.dGroup=el=>{_in();sel=null;gview={pi:+el.dataset.pi,status:el.dataset.st,tool:el.dataset.tool,tgt:el.dataset.tgt,mode:el.dataset.mode};lastBox='grp:'+el.dataset.pi+':'+el.dataset.st+':'+el.dataset.tool+':'+el.dataset.tgt;renderMain();_top();};
+window.dCloseGroup=()=>{gview=null;renderMain();_out();_showLast();};
 window.dToggleTray=()=>{trayOpen=!trayOpen;renderOverview();};
 window.dOpenFile=f=>{_in();fview=f;renderMain();_top();};
 window.dCloseFile=()=>{fview=null;renderMain();_out();};
@@ -535,10 +545,10 @@ window.dExplain=async(id)=>{
 function fileish(t){t=''+(t||'');return /[\\/]/.test(t)||/\.[A-Za-z0-9]{1,6}$/.test(t);}
 function baseTool(t){return (''+t).replace(/^[^A-Za-z]+/,'');}
 function locate(pid){for(let si=0;si<sessions.length;si++){const pi=sessions[si].prompts.findIndex(p=>''+p.id===''+pid);if(pi>=0)return{si,pi,sid:sessions[si].id};}return null;}
-window.jumpToPrompt=pid=>{const L=locate(pid);if(!L)return;_in();view=L.sid;sel=null;gview=null;fview=null;renderMain();requestAnimationFrame(()=>{const el=document.getElementById('prow-'+pid);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}else window.scrollTo(0,0);});};
+window.jumpToPrompt=pid=>{const L=locate(pid);if(!L)return;_in();view=L.sid;sel=null;gview=null;fview=null;lastBox=null;renderMain();requestAnimationFrame(()=>{const el=document.getElementById('prow-'+pid);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}else window.scrollTo(0,0);});};
 window.jumpLatest=()=>{let best=null;const scope=view?sessions.filter(s=>s.id===view):sessions;scope.forEach(s=>s.prompts.forEach(p=>{if(best===null||(+p.id)>best)best=+p.id;}));if(best!==null)jumpToPrompt(best);};
 window.jumpToAction=t=>{let pid=null;sessions.forEach(s=>s.prompts.forEach(p=>p.ops.forEach(o=>{if(baseTool(o.tool)===t)pid=p.id;})));if(pid!==null)jumpToPrompt(pid);};
-window.jumpToChat=id=>{_in();view=id;sel=null;gview=null;fview=null;renderMain();window.scrollTo(0,0);};
+window.jumpToChat=id=>{_in();view=id;sel=null;gview=null;fview=null;lastBox=null;renderMain();window.scrollTo(0,0);};
 window.jumpToDate=d=>{
   const hits=[];
   sessions.forEach(s=>s.prompts.forEach(p=>{
