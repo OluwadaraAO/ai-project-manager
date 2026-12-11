@@ -121,6 +121,10 @@ def cards_in_list(list_id):
                 fields="id,name,desc,idLabels")
 
 
+def get_card(card_id, fields="id,name,desc,idLabels"):
+    return call("GET", "/cards/%s" % card_id, fields=fields)
+
+
 def card_checklists(card_id):
     return call("GET", "/cards/%s/checklists" % card_id)
 

@@ -23,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 import trello
+import identity
 
 # plans.py (named/dated plans) lives at the repo root, one level up from loop/.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -54,7 +55,9 @@ def _board_id():
 BID = _board_id()
 # teams_webhook.txt lives in the sibling dashboard/ folder of this repo.
 WEBHOOK_FILE = Path(__file__).resolve().parent.parent / "dashboard" / "teams_webhook.txt"
-TAG = "\U0001f916 [agent] "   # prefix on everything the worker writes to Trello
+# Prefix on everything the worker writes to Trello. It names the chat behind
+# the command (dashboard title + short id), so a comment says WHICH chat acted.
+TAG = "\U0001f916 [%s] " % identity.label()
 _L = {}
 
 
@@ -107,6 +110,15 @@ def cmd_next():
         return
     c = todo[0]
     trello.move_card(c["id"], lists()["Doing"])
+    # Stamp this chat onto the card: a 'last worked by' line in the description
+    # (updated in place, maker preserved) and a start comment that says which
+    # chat picked it up and how to reopen it.
+    newdesc = identity.stamp_worked(c.get("desc") or "")
+    if newdesc != (c.get("desc") or ""):
+        trello.update_card(c["id"], desc=newdesc)
+    rc = identity.resume_cmd()
+    trello.comment_card(c["id"], TAG + "started this card." +
+                        (" Continue here: " + rc if rc else ""))
     # Dashboard divider: the capture hook reads this exact line and opens a new
     # section for this card, so the dashboard groups the work by story instead
     # of lumping it all under the one /work-board prompt. Harmless plain text if
@@ -155,18 +167,27 @@ def main():
         trello.comment_card(a[1], TAG + a[2])
         print("comment added.")
     elif cmd == "done" and len(a) >= 2:
-        if len(a) >= 3:
-            trello.comment_card(a[1], TAG + a[2])
+        cur = trello.get_card(a[1])
+        trello.update_card(a[1], desc=identity.stamp_worked(cur.get("desc") or ""))
+        note = (" " + a[2]) if len(a) >= 3 else ""
+        trello.comment_card(a[1], TAG + "marked this Done." + note)
         trello.move_card(a[1], lists()["Done"])
         print("card -> Done.")
     elif cmd == "block" and len(a) >= 3:
+        cur = trello.get_card(a[1])
+        trello.update_card(a[1], desc=identity.stamp_worked(cur.get("desc") or ""))
         trello.comment_card(a[1], TAG + "BLOCKED: " + a[2])
         trello.move_card(a[1], lists()["Blocked"])
-        notify_teams("Agent blocked on a card\n%s" % a[2])
+        rc = identity.resume_cmd()
+        notify_teams("Chat %s is blocked on a card\n%s%s" %
+                     (identity.label(), a[2],
+                      ("\nContinue: " + rc) if rc else ""))
         print("card -> Blocked + Teams alerted.")
     elif cmd == "suggest" and len(a) >= 2:
         why = a[2] if len(a) >= 3 else ""
-        trello.create_card(lists()["Suggestions"], "\U0001f916 " + a[1], why)
+        # stamp the current chat as maker so you know who to ask about the idea
+        trello.create_card(lists()["Suggestions"], "\U0001f916 " + a[1],
+                           identity.stamp_made(why))
         print("suggestion filed.")
     elif cmd == "status":
         cmd_status()

@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 import trello
+import identity
 
 # plans.py (named/dated plans) lives at the repo root, one level up from loop/.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -150,22 +151,30 @@ def main():
 
     for s in plan.get("stories", []):
         title = s["title"]
-        desc = card_desc(s)
+        plan_desc = card_desc(s)
         steps = s.get("steps") or []
         want_label = labels.get(s.get("epic"))
         cur = existing.get(title)
 
         if cur is None:                                   # brand-new story
             idl = [want_label] if want_label else None
-            card = trello.create_card(todo, title, desc, idl)
+            # stamp the pushing chat as maker, so the card says who to ask
+            card = trello.create_card(todo, title,
+                                      identity.stamp_made(plan_desc), idl)
             n = sync_steps(card["id"], steps)
             added += 1
             print("  + added:", title, ("(%d steps)" % n) if n else "")
             continue
 
         changed = False                                   # existing -> reconcile
-        if desc.strip() != (cur.get("desc") or "").strip():
-            trello.update_card(cur["id"], desc=desc)
+        cur_desc = cur.get("desc") or ""
+        # refresh the plan text but keep the card's chat block (who made it /
+        # last worked it) untouched; only add one if the card has none yet.
+        block = identity.block_of(cur_desc)
+        want = ((plan_desc.rstrip() + "\n\n" + block).strip() if block
+                else identity.stamp_made(plan_desc))
+        if want.strip() != cur_desc.strip():
+            trello.update_card(cur["id"], desc=want)
             changed = True
         if want_label and want_label not in (cur.get("idLabels") or []):
             trello.add_label(cur["id"], want_label)
