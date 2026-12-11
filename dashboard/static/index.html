@@ -719,7 +719,9 @@ async function tick(){
     sessions=d.sessions; notes=d.notes; todos=d.todos||[]; hiddenList=d.hidden||[];
     $('#dot').classList.remove('stale'); $('#updated').textContent='updated '+d.ts;
     if(!_dragging){ renderNotes(); renderTodos(); }  // don't yank the list mid-drag
-    renderMain();
+    const _y=window.scrollY||window.pageYOffset||0;   // keep your place: re-rendering #main
+    renderMain();                                     // resets scroll to top, so put it back
+    if(_y>0) window.scrollTo(0,_y);
   }catch(e){ $('#dot').classList.add('stale'); $('#updated').textContent='disconnected'; }
 }
 $('#impOnly').addEventListener('change',e=>{impOnly=e.target.checked;renderMain();});
