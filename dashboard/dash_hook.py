@@ -16,6 +16,7 @@ Events handled (hook_event_name):
 """
 import json
 import os
+import re
 import sqlite3
 import sys
 from datetime import datetime
@@ -262,6 +263,40 @@ def diff_of(tool, ti):
     return json.dumps(rows) if rows else ""
 
 
+# The Trello worker drives the board by running `py work.py <verb> ...` through
+# the Bash tool. Left alone those land on the dashboard as raw Bash rows. We
+# recognise them and show a readable "Board" action instead (still visible, not
+# dimmed) so a card being taken / done / blocked reads as what it is.
+_WORK_VERBS = {
+    "next":    "▸ Took the next card",
+    "step":    "✓ Ticked a step",
+    "done":    "✓ Moved to Done",
+    "block":   "⛔ Blocked",
+    "comment": "\U0001f4ac Commented",
+    "suggest": "\U0001f4a1 Filed a suggestion",
+    "status":  "Board status",
+}
+
+
+def board_action(cmd):
+    """If a Bash command drives the Trello board (work.py <verb>), return
+    ('Board', human text); else None. The first quoted argument — a block
+    reason, a comment, a suggestion title — is shown when present."""
+    if not cmd or "work.py" not in cmd:
+        return None
+    m = re.search(r"work\.py[\"']?\s+([a-z]+)(.*)$", cmd, re.S)
+    if not m:
+        return None
+    verb = m.group(1).lower()
+    head = _WORK_VERBS.get(verb)
+    if not head:
+        return None
+    q = re.search(r"\"([^\"]*)\"|'([^']*)'", m.group(2))
+    said = next((g for g in q.groups() if g is not None), "").strip() if q else ""
+    tgt = head + ((" — " + said) if said else "")
+    return ("Board", clip(tgt, 200))
+
+
 def agent_of(event):
     at = first(event, "agent_type", "agentType", "subagent_type", default="")
     aid = first(event, "agent_id", "agentId", default="")
@@ -406,6 +441,11 @@ def handle(event):
                 disp_tool = tool
                 tgt = target_of(tool, ti)
                 routine = 1 if tool in READ_TOOLS else 0
+                if tool == "Bash":
+                    ba = board_action(ti.get("command")
+                                      if isinstance(ti, dict) else "")
+                    if ba:
+                        disp_tool, tgt = ba   # readable "Board" action, kept visible
             touch_session(c, sid, project, "running")
             pid = cur_prompt(c, sid)
             # the agent is active again -> any earlier "needs you" is resolved
