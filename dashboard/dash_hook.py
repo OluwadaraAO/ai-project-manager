@@ -272,6 +272,7 @@ _WORK_VERBS = {
     "step":    "✓ Ticked a step",
     "done":    "✓ Moved to Done",
     "block":   "⛔ Blocked",
+    "warn":    "⚠ Filed a warning",
     "comment": "\U0001f4ac Commented",
     "suggest": "\U0001f4a1 Filed a suggestion",
     "status":  "Board status",

@@ -28,6 +28,9 @@ Then work the Trello board one card at a time until **To do** is empty or you hi
    without an archive, a push to `main`, anything external/paid, or it fails twice:
    `py "__REPO__/loop/work.py" block <card> "<what you need>"`
    (do **not** guess past a gate). Out-of-scope ideas → `work.py suggest "<title>" "<why>"`.
+   **As you work, flag caveats without stopping** — a trade-off, an assumption, or a risk that
+   doesn't block the card → `py "__REPO__/loop/work.py" warn <card> "<the caveat>"` (it lands in
+   the **Warnings** lane). Don't save these for the end and don't bury them in your reply.
 6. Repeat from step 1. Stop when `next` reports the To-do list is empty, and give a short
    summary of what you did and anything you blocked.
 

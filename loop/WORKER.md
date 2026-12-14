@@ -31,6 +31,17 @@ Run `py work.py block <card> "<what you need / why>"` (moves to Blocked + Teams 
   call that changes the project. **Archive a restorable copy first** (a `.bak`, or export the
   rows), then proceed. A delete that's a decision → block instead.
 
+## Flag warnings as you work — don't stop, don't swallow them
+As you do a card you'll make **trade-offs**, lean on **assumptions**, or notice a **risk**
+that doesn't warrant stopping. Don't let those vanish into your reply — the human won't see it.
+The moment you hit one, record it (and keep working):
+`py work.py warn <card> "<the caveat — what you chose/assumed, and what to watch>"`
+It files the note as a card in the **Warnings** lane (tagged with this card and your chat) and
+leaves a short mark on the card. Examples worth a `warn`: chose approach A over B for speed;
+assumed the current FX rate; skipped an edge case the card didn't name; a change that could bite
+if the dataset grows. This is **not** a block — only block when you genuinely need the human
+before you can go on.
+
 ## Ideas that aren't your task
 Spotted an improvement, cleanup, or something out of scope? Don't do it and don't drop it:
 `py work.py suggest "<title>" "why it helps"` → it lands in **Suggestions** for the human to
@@ -47,6 +58,7 @@ py work.py step <card> <item>       # tick a Breakdown step
 py work.py comment <card> "<text>"  # note progress on a card
 py work.py done <card> "<note>"     # criteria met -> Done
 py work.py block <card> "<reason>"  # stop at a gate -> Blocked + alert
+py work.py warn <card> "<caveat>"   # non-blocking heads-up -> Warnings lane
 py work.py suggest "<title>" "why"  # out-of-scope idea -> Suggestions
 py work.py status                   # board summary
 ```

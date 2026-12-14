@@ -29,7 +29,7 @@ import identity
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import plans   # noqa: E402
 
-LISTS = ["Suggestions", "To do", "Doing", "Done", "Blocked"]
+LISTS = ["Suggestions", "To do", "Doing", "Done", "Blocked", "Warnings"]
 
 
 def _meta(plan):

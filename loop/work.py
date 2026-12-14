@@ -9,6 +9,7 @@ in scope, and uses these commands to drive the board and obey the gates.
     py work.py comment <card> "<text>"  # add a note to the card
     py work.py done <card> ["<note>"]   # all criteria met -> Done
     py work.py block <card> "<reason>"  # stop at a gate -> Blocked + Teams ping
+    py work.py warn <card> "<caveat>"   # non-blocking heads-up -> Warnings lane
     py work.py suggest "<title>" ["why"]# file an out-of-scope idea -> Suggestions
     py work.py status                   # board summary
 
@@ -69,6 +70,17 @@ def lists():
                      "push a plan first (py push_plan.py) so its board is known.")
         _L = {x["name"]: x["id"] for x in trello.board_lists(BID)}
     return _L
+
+
+def ensure_list(name, pos="bottom"):
+    """The id of a board list by name, creating the list if it isn't there yet
+    (so `warn` works even on a board that predates the Warnings lane)."""
+    L = lists()
+    if name in L:
+        return L[name]
+    lst = trello.create_list(BID, name, pos)
+    _L[name] = lst["id"]
+    return lst["id"]
 
 
 def notify_teams(text):
@@ -148,8 +160,13 @@ def cmd_next():
 
 
 def cmd_status():
-    for name in ("Suggestions", "To do", "Doing", "Done", "Blocked"):
-        cs = trello.cards_in_list(lists()[name])
+    L = lists()
+    for name in ("Suggestions", "To do", "Doing", "Done", "Blocked",
+                 "Warnings"):
+        lid = L.get(name)
+        if not lid:          # lane not on this board yet — skip it
+            continue
+        cs = trello.cards_in_list(lid)
         print("%-11s %d" % (name + ":", len(cs)))
         for c in cs:
             print("   -", c["name"])
@@ -183,6 +200,18 @@ def main():
                      (identity.label(), a[2],
                       ("\nContinue: " + rc) if rc else ""))
         print("card -> Blocked + Teams alerted.")
+    elif cmd == "warn" and len(a) >= 3:
+        # A non-blocking heads-up: a trade-off, assumption or risk worth seeing.
+        # It becomes its own card in the Warnings lane (tagged with the work
+        # card it came from and the chat that flagged it), and leaves a short
+        # note on the work card. Work does NOT stop.
+        src = trello.get_card(a[1])
+        srcname = src.get("name") or a[1]
+        wl = ensure_list("Warnings")
+        desc = identity.stamp_made("On card: " + srcname + "\n\n" + a[2])
+        trello.create_card(wl, "⚠ [%s] %s" % (srcname, a[2]), desc)
+        trello.comment_card(a[1], TAG + "⚠️ filed a warning: " + a[2])
+        print("warning filed in the Warnings lane.")
     elif cmd == "suggest" and len(a) >= 2:
         why = a[2] if len(a) >= 3 else ""
         # stamp the current chat as maker so you know who to ask about the idea
