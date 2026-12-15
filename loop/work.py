@@ -26,6 +26,14 @@ from pathlib import Path
 import trello
 import identity
 
+# Card names and comments carry emoji; a Windows console's cp1252 can't print them, and `next` crashed after
+# moving the card to Doing, so a rerun pulled a second card. Print UTF-8, replacing what the console can't show.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 # plans.py (named/dated plans) lives at the repo root, one level up from loop/.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
