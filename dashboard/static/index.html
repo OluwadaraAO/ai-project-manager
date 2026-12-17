@@ -713,15 +713,23 @@ function initSortable(ul,endpoint){
 initSortable($('#notes'),'/api/notes/reorder');
 initSortable($('#todos'),'/api/todos/reorder');
 
+let _lastSig=null;
 async function tick(){
   try{
     const r=await fetch('/api/state'); const d=await r.json();
-    sessions=d.sessions; notes=d.notes; todos=d.todos||[]; hiddenList=d.hidden||[];
     $('#dot').classList.remove('stale'); $('#updated').textContent='updated '+d.ts;
+    // Only touch the DOM when the data actually changed. Rebuilding #main every
+    // 2s even when nothing moved is what kept yanking the scrollbar to the top —
+    // so if this poll looks identical to the last, leave the page (and your
+    // scroll position) completely alone.
+    const sig=JSON.stringify([d.sessions,d.notes,d.todos,d.hidden]);
+    if(sig===_lastSig) return;
+    _lastSig=sig;
+    sessions=d.sessions; notes=d.notes; todos=d.todos||[]; hiddenList=d.hidden||[];
     if(!_dragging){ renderNotes(); renderTodos(); }  // don't yank the list mid-drag
-    const _y=window.scrollY||window.pageYOffset||0;   // keep your place: re-rendering #main
-    renderMain();                                     // resets scroll to top, so put it back
-    if(_y>0) window.scrollTo(0,_y);
+    const _y=window.scrollY||window.pageYOffset||0;   // a real change rebuilds #main,
+    renderMain();                                     // which resets scroll — put it back,
+    if(_y>0){ window.scrollTo(0,_y); requestAnimationFrame(()=>window.scrollTo(0,_y)); }
   }catch(e){ $('#dot').classList.add('stale'); $('#updated').textContent='disconnected'; }
 }
 $('#impOnly').addEventListener('change',e=>{impOnly=e.target.checked;renderMain();});
