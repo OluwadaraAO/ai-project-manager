@@ -182,7 +182,9 @@ writes `secrets.env`, verifies it, and lets you pick a workspace. Or do it by ha
    `pushed`, so later pushes reuse the same board automatically — nothing to copy by hand.
 3. Type `/work-board` — the agent pulls each card, works it **in scope**, ticks the steps,
    and moves it to Done. It **blocks and asks** (with a Teams ping if set up) on anything
-   risky or unclear; out-of-scope ideas go to a **Suggestions** list. To unblock, answer the
+   risky or unclear. Caveats go to a **Warnings** list and out-of-scope ideas to **Suggestions**,
+   and neither is left there: the agent settles each one (fixes it, or asks you) before it moves
+   on, and picks up its suggestions right after its card. To unblock, answer the
    card's comment on Trello and move it back to **To do** — the next run reads your answer.
 
 The gates it obeys live in `loop/WORKER.md`.

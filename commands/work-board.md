@@ -27,12 +27,16 @@ Then work the Trello board one card at a time until **To do** is empty or you hi
 5. **Obey every gate in the playbook** — when a step is unclear, out of scope, destructive
    without an archive, a push to `main`, anything external/paid, or it fails twice:
    `py "__REPO__/loop/work.py" block <card> "<what you need>"`
-   (do **not** guess past a gate). Out-of-scope ideas → `work.py suggest "<title>" "<why>"`.
-   **As you work, flag caveats without stopping** — a trade-off, an assumption, or a risk that
-   doesn't block the card → `py "__REPO__/loop/work.py" warn <card> "<the caveat>"` (it lands in
-   the **Warnings** lane). Don't save these for the end and don't bury them in your reply.
+   (do **not** guess past a gate).
+   **Warnings and suggestions are acted on, never parked.** Record a caveat the moment you hit
+   it (a trade-off, an assumption, a risk) → `py "__REPO__/loop/work.py" warn <card> "<the caveat>"`,
+   then settle it before `done`: fix it in scope, or ask the user (AskUserQuestion) and do what
+   they answer, and close it with `py "__REPO__/loop/work.py" resolve <warning> "<what you did>"`
+   (`done` refuses while one is open). Something entirely different → `work.py suggest "<title>" "<why>"`,
+   and pick it up straight after the card: `next` hands open warnings and suggestions out before
+   any new card. Do it if it is safe and in scope; otherwise ask the user and act on the answer.
 6. Repeat from step 1. Stop when `next` reports the To-do list is empty, and give a short
-   summary of what you did and anything you blocked.
+   summary of what you did, what you asked, and anything you blocked.
 
 Start now: **execute** `py "__REPO__/loop/work.py" next` with the Bash tool right away
 (don't just display it).
