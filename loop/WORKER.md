@@ -25,6 +25,12 @@ Run `py work.py block <card> "<what you need / why>"` (moves to Blocked + Teams 
 - **Send / publish / post anything external**, **spend money**, or call a paid service.
 - **Landing on `main`** — branch work and a PR are fine; merging to main is the stop.
 
+**Blocked on a date, not a decision** (a safety period, waiting for N days of data): add `--until <date>`, e.g.
+`py work.py block <card> "waiting for 7 days of trial hits" --until 2026-12-22`. The date becomes the card's due
+date (on its front) and the comment reads "Blocked until 22 Dec 2026: …", so the owner sees what it waits for.
+A day alone means 09:00 UTC; add a time for more (`2026-12-21T11:16`, UTC). `work.py status` marks Blocked cards
+whose date has come.
+
 ## Allowed, with care
 - **Branch + commit + push a feature branch, open a PR** — yes. Never push/merge to `main`.
 - **Delete or overwrite** — only if the card already calls for it AND it's not a judgment
@@ -58,6 +64,7 @@ py work.py step <card> <item>       # tick a Breakdown step
 py work.py comment <card> "<text>"  # note progress on a card
 py work.py done <card> "<note>"     # criteria met -> Done
 py work.py block <card> "<reason>"  # stop at a gate -> Blocked + alert
+py work.py block <card> "<reason>" --until 2026-12-22  # waiting on a date -> due date + "Blocked until"
 py work.py warn <card> "<caveat>"   # non-blocking heads-up -> Warnings lane
 py work.py suggest "<title>" "why"  # out-of-scope idea -> Suggestions
 py work.py status                   # board summary

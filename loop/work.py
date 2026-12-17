@@ -4,14 +4,19 @@
 This does NOT do the work itself; the agent does the work with its own tools,
 in scope, and uses these commands to drive the board and obey the gates.
 
-    py work.py next                     # take top To-do card -> Doing, show it
+    py work.py next                     # an open warning/suggestion first, else the top To-do card -> Doing
     py work.py step <card> <item>       # tick a Breakdown step complete
     py work.py comment <card> "<text>"  # add a note to the card
-    py work.py done <card> ["<note>"]   # all criteria met -> Done
+    py work.py done <card> ["<note>"]   # all criteria met -> Done (refused while the card has an open warning)
     py work.py block <card> "<reason>"  # stop at a gate -> Blocked + Teams ping
-    py work.py warn <card> "<caveat>"   # non-blocking heads-up -> Warnings lane
-    py work.py suggest "<title>" ["why"]# file an out-of-scope idea -> Suggestions
+    py work.py block <card> "<reason>" --until 2026-12-22   # blocked on a date: due date + "Blocked until"
+    py work.py warn <card> "<caveat>"   # a caveat -> Warnings lane; settle it before `done`
+    py work.py suggest "<title>" ["why"]# an out-of-scope idea -> Suggestions; picked up right after the card
+    py work.py resolve <card> "<what>"  # a warning/suggestion acted on (fixed, or the user's answer) -> Done
     py work.py status                   # board summary
+
+Warnings and suggestions are acted on, never parked (owner, 2026-12-17): before moving on, fix it or ask the
+user. `next` hands out any an agent filed (they carry a "made by" stamp) before a new card, this chat's own first.
 
 Board = TRELLO_BOARD_ID from secrets.env, or the board the latest plan was
 pushed to (push_plan.py stamps board_id into the plan's meta) - so a plan you
@@ -123,7 +128,86 @@ def notify_teams(text):
         pass
 
 
+FLAG_LANES = ("Warnings", "Suggestions")
+
+
+def _created(card):
+    """When a card was made: a Trello id starts with its creation time, 8 hex digits of Unix seconds."""
+    try:
+        return int(card["id"][:8], 16)
+    except (KeyError, ValueError):
+        return 0
+
+
+def _is_mine(card):
+    sid = identity.session_id()
+    return bool(sid) and identity.made_by(card.get("desc") or "").endswith(sid[:6])
+
+
+def open_flags():
+    """The warnings and suggestions an agent filed (they carry a "made by" stamp) that nobody has acted on yet:
+    this chat's own first, then the oldest. A suggestion a person typed in has no stamp and stays theirs."""
+    L = lists()
+    found = []
+    for lane in FLAG_LANES:
+        if lane in L:
+            found += [dict(c, lane=lane) for c in trello.cards_in_list(L[lane])
+                      if identity.made_by(c.get("desc") or "")]
+    return sorted(found, key=lambda c: (not _is_mine(c), _created(c)))
+
+
+def open_warnings_on(card):
+    """The Warnings-lane cards filed about this card: by its id, or by its name for one filed before ids were."""
+    wl = lists().get("Warnings")
+    if not wl:
+        return []
+    by_id = "Card id: " + card["id"]
+    by_name = "On card: " + (card.get("name") or "") + "\n"
+    return [w for w in trello.cards_in_list(wl)
+            if by_id in (w.get("desc") or "") or (w.get("desc") or "").startswith(by_name)]
+
+
+def _print_comments(card_id):
+    comments = trello.card_comments(card_id, 8)
+    if comments:
+        print("\nComments (newest first) — READ THESE; one may answer a prior "
+              "block or change what's wanted:")
+        for a in comments:
+            who = (a.get("memberCreator") or {}).get("fullName") or "someone"
+            txt = ((a.get("data") or {}).get("text") or "").replace("\n", " ")
+            when = (a.get("date") or "")[:16].replace("T", " ")
+            print("  • [%s] %s: %s" % (when, who, txt))
+
+
+def _hand_out_flag(c, total):
+    """A warning or suggestion is acted on before any new card (owner, 2026-12-17: "they are meant to be acted on
+    before moving on, e.g. asking the user a question or fixing things")."""
+    trello.move_card(c["id"], lists()["Doing"])
+    newdesc = identity.stamp_worked(c.get("desc") or "")
+    if newdesc != (c.get("desc") or ""):
+        trello.update_card(c["id"], desc=newdesc)
+    trello.comment_card(c["id"], TAG + "picked this up to act on it.")
+    kind = "warning" if c["lane"] == "Warnings" else "suggestion"
+    print("[[APM-STORY]] " + c["name"])
+    print("=== ACT ON THIS FIRST: an agent filed this %s and nobody has acted on it (%d open) ===" % (kind, total))
+    print("card:", c["id"])
+    print("title:", c["name"])
+    if c.get("desc"):
+        print("\n" + c["desc"])
+    _print_comments(c["id"])
+    print("\nMoved to Doing. Act on it now, before any new card:\n"
+          "  - fix it, if that is safe and inside what you may touch; or\n"
+          "  - ask the user (one AskUserQuestion: the evidence, then the choice) and do what they answer.\n"
+          "Then close it: `py work.py resolve %s \"<what you did, or why it is left>\"`.\n"
+          "The user wants it kept for later, or nobody is there to ask (an unattended run)? "
+          "Block it with the answer or the question: `py work.py block %s \"...\"`." % (c["id"], c["id"]))
+
+
 def cmd_next():
+    flags = open_flags()
+    if flags:
+        _hand_out_flag(flags[0], len(flags))
+        return
     todo = trello.cards_in_list(lists()["To do"])
     if not todo:
         print("To-do is empty. Nothing to pull.")
@@ -154,17 +238,41 @@ def cmd_next():
         for it in cl.get("checkItems", []):
             box = "x" if it["state"] == "complete" else " "
             print("  [%s] %s   <item %s>" % (box, it["name"], it["id"]))
-    comments = trello.card_comments(c["id"], 8)
-    if comments:
-        print("\nComments (newest first) — READ THESE; one may answer a prior "
-              "block or change what's wanted:")
-        for a in comments:
-            who = (a.get("memberCreator") or {}).get("fullName") or "someone"
-            txt = ((a.get("data") or {}).get("text") or "").replace("\n", " ")
-            when = (a.get("date") or "")[:16].replace("T", " ")
-            print("  • [%s] %s: %s" % (when, who, txt))
-    print("\nMoved to Doing. Do it IN SCOPE. Tick each step with "
+    _print_comments(c["id"])
+    print("\nMoved to Doing. Do it IN SCOPE. Settle any warning you file before `done`. Tick each step with "
           "`py work.py step %s <item>`." % c["id"])
+
+
+def parse_until(text):
+    """--until value -> (Trello due ISO string, shown date). A day alone means 09:00 UTC that day; a time may follow
+    (2026-12-21T11:16 or "2026-12-21 11:16"), read as UTC."""
+    from datetime import datetime, timezone
+    t = text.strip().replace(" ", "T")
+    for fmt in ("%Y-%m-%dT%H:%M", "%Y-%m-%d"):
+        try:
+            d = datetime.strptime(t, fmt)
+            break
+        except ValueError:
+            d = None
+    if d is None:
+        raise SystemExit("--until needs a date like 2026-12-22 or 2026-12-21T11:16 (UTC), got %r" % text)
+    if fmt == "%Y-%m-%d":
+        d = d.replace(hour=9)
+        shown = d.strftime("%d %b %Y")
+    else:
+        shown = d.strftime("%d %b %Y, %H:%M UTC")
+    return d.replace(tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:00.000Z"), shown
+
+
+def blocked_until_note(due):
+    """For status: what a Blocked card's due date says -- still waiting, or the date has come (resume it)."""
+    from datetime import datetime, timezone
+    if not due:
+        return ""
+    when = datetime.strptime(due[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
+    if when <= datetime.now(timezone.utc):
+        return "  (date reached %s: resume it)" % when.strftime("%d %b %Y")
+    return "  (waiting until %s)" % when.strftime("%d %b %Y")
 
 
 def cmd_status():
@@ -177,7 +285,8 @@ def cmd_status():
         cs = trello.cards_in_list(lid)
         print("%-11s %d" % (name + ":", len(cs)))
         for c in cs:
-            print("   -", c["name"])
+            note = blocked_until_note(c.get("due")) if name == "Blocked" else ""
+            print("   -", c["name"] + note)
 
 
 def main():
@@ -193,21 +302,44 @@ def main():
         print("comment added.")
     elif cmd == "done" and len(a) >= 2:
         cur = trello.get_card(a[1])
+        waiting = open_warnings_on(cur)
+        if waiting:
+            print("Not done: this card has %d open warning(s). Act on each first (fix it, or ask the user and do "
+                  "what they answer), then close it with `py work.py resolve <warning> \"<what you did>\"`:"
+                  % len(waiting))
+            for w in waiting:
+                print("  -", w["id"], w["name"])
+            sys.exit(1)
         trello.update_card(a[1], desc=identity.stamp_worked(cur.get("desc") or ""))
         note = (" " + a[2]) if len(a) >= 3 else ""
         trello.comment_card(a[1], TAG + "marked this Done." + note)
         trello.move_card(a[1], lists()["Done"])
         print("card -> Done.")
     elif cmd == "block" and len(a) >= 3:
+        # --until <date>: the card waits for a date, not a decision (a safety period, N days of data). The date
+        # becomes the card's due date, shown on its front; the title and description stay as they are (the title
+        # is the plan-sync key and push_plan rewrites descriptions).
+        until = None
+        if "--until" in a:
+            i = a.index("--until")
+            if i + 1 >= len(a):
+                raise SystemExit("--until needs a date")
+            until = parse_until(a[i + 1])
+            a = a[:i] + a[i + 2:]
         cur = trello.get_card(a[1])
         trello.update_card(a[1], desc=identity.stamp_worked(cur.get("desc") or ""))
-        trello.comment_card(a[1], TAG + "BLOCKED: " + a[2])
+        if until:
+            trello.update_card(a[1], due=until[0])
+            reason = "Blocked until %s: %s" % (until[1], a[2])
+        else:
+            reason = a[2]
+        trello.comment_card(a[1], TAG + ("BLOCKED until %s: %s" % (until[1], a[2]) if until else "BLOCKED: " + reason))
         trello.move_card(a[1], lists()["Blocked"])
         rc = identity.resume_cmd()
         notify_teams("Chat %s is blocked on a card\n%s%s" %
-                     (identity.label(), a[2],
+                     (identity.label(), reason,
                       ("\nContinue: " + rc) if rc else ""))
-        print("card -> Blocked + Teams alerted.")
+        print("card -> Blocked + Teams alerted." + (" Due date set: %s." % until[1] if until else ""))
     elif cmd == "warn" and len(a) >= 3:
         # A non-blocking heads-up: a trade-off, assumption or risk worth seeing.
         # It becomes its own card in the Warnings lane (tagged with the work
@@ -216,16 +348,28 @@ def main():
         src = trello.get_card(a[1])
         srcname = src.get("name") or a[1]
         wl = ensure_list("Warnings")
-        desc = identity.stamp_made("On card: " + srcname + "\n\n" + a[2])
-        trello.create_card(wl, "⚠ [%s] %s" % (srcname, a[2]), desc)
+        # The card's id goes in too, so `done` finds the warnings still open on it.
+        desc = identity.stamp_made("On card: " + srcname + "\nCard id: " + src["id"] + "\n\n" + a[2])
+        w = trello.create_card(wl, "⚠ [%s] %s" % (srcname, a[2]), desc)
         trello.comment_card(a[1], TAG + "⚠️ filed a warning: " + a[2])
-        print("warning filed in the Warnings lane.")
+        print("warning %s filed in the Warnings lane. Settle it before `done`: fix it, or ask the user and do what "
+              "they answer; then `py work.py resolve %s \"<what you did>\"`." % (w["id"], w["id"]))
     elif cmd == "suggest" and len(a) >= 2:
         why = a[2] if len(a) >= 3 else ""
-        # stamp the current chat as maker so you know who to ask about the idea
-        trello.create_card(lists()["Suggestions"], "\U0001f916 " + a[1],
-                           identity.stamp_made(why))
-        print("suggestion filed.")
+        # stamp the current chat as maker so you know who to ask about the idea, and so `next` hands it out
+        s = trello.create_card(lists()["Suggestions"], "\U0001f916 " + a[1],
+                               identity.stamp_made(why))
+        print("suggestion %s filed. Pick it up right after this card: `next` hands it to you first." % s["id"])
+    elif cmd == "resolve" and len(a) >= 3:
+        # A warning or suggestion acted on: fixed, or settled by the user's answer. A plan card has criteria to
+        # meet, so it is closed with `done`.
+        if any(cl.get("name") == "Breakdown" for cl in trello.card_checklists(a[1])):
+            sys.exit("That is a plan card: close it with `done` once its criteria are met.")
+        cur = trello.get_card(a[1])
+        trello.update_card(a[1], desc=identity.stamp_worked(cur.get("desc") or ""))
+        trello.comment_card(a[1], TAG + "resolved: " + a[2])
+        trello.move_card(a[1], lists()["Done"])
+        print("resolved -> Done.")
     elif cmd == "status":
         cmd_status()
     else:

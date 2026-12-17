@@ -118,7 +118,7 @@ def delete_card(cid):
 # --- worker operations ------------------------------------------------------
 def cards_in_list(list_id):
     return call("GET", "/lists/%s/cards" % list_id,
-                fields="id,name,desc,idLabels")
+                fields="id,name,desc,idLabels,due")
 
 
 def get_card(card_id, fields="id,name,desc,idLabels"):
